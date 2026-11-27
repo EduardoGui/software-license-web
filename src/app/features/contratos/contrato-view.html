@@ -121,6 +121,7 @@
                 <th>Já medido (aprovado)</th>
                 <th>Saldo quantidade</th>
                 <th>Valor contratado (atual)</th>
+                <th>Faturado direto</th>
                 <th>Saldo valor</th>
               </tr>
             </thead>
@@ -132,12 +133,112 @@
                   <td>{{ item.quantidadeJaMedida }}</td>
                   <td>{{ item.saldoQuantidade }}</td>
                   <td>R$ {{ item.valorContratadoAtual | number: '1.2-2' }}</td>
-                  <td>R$ {{ item.saldoValor | number: '1.2-2' }}</td>
+                  <td>
+                    @if (item.faturadoDireto > 0) {
+                      R$ {{ item.faturadoDireto | number: '1.2-2' }}
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td [class.valor-negativo]="item.saldoValor < 0">R$ {{ item.saldoValor | number: '1.2-2' }}</td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
+
+        <h3 class="subtitulo">Faturamento direto</h3>
+        <p class="ajuda">
+          Valor que o terceiro faturou direto contra a Hope num item do contrato (não passa pelo BM). Reduz só o saldo de valor do item.
+        </p>
+
+        @if (faturamentosDiretos().length > 0) {
+          <div class="tabela-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Fornecedor</th>
+                  <th>Nota</th>
+                  <th>Emissão</th>
+                  <th>Valor</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (f of faturamentosDiretos(); track f.id) {
+                  <tr>
+                    <td>{{ f.itemDescricao }}</td>
+                    <td>{{ f.fornecedorNome }}</td>
+                    <td>{{ f.numeroNota }}</td>
+                    <td>{{ f.dataEmissao | dataBr }}</td>
+                    <td>R$ {{ f.valor | number: '1.2-2' }}</td>
+                    <td class="acoes-linha">
+                      @if (confirmandoExclusaoFaturamentoDiretoId() === f.id) {
+                        <button type="button" class="botao botao--perigo" (click)="excluirFaturamentoDireto(f.id)">Confirmar exclusão</button>
+                        <button type="button" class="botao botao--texto" (click)="confirmandoExclusaoFaturamentoDiretoId.set(null)">Cancelar</button>
+                      } @else {
+                        <button type="button" class="botao botao--texto" (click)="editarFaturamentoDireto(f)">Editar</button>
+                        <button type="button" class="botao botao--texto" (click)="confirmandoExclusaoFaturamentoDiretoId.set(f.id)">Excluir</button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="status">Nenhum faturamento direto lançado.</p>
+        }
+
+        <details [open]="faturamentoDiretoEmEdicaoId() !== null">
+          <summary>
+            <span class="seta" aria-hidden="true">▸</span>
+            <h3>{{ faturamentoDiretoEmEdicaoId() !== null ? 'Editar faturamento direto' : 'Registrar faturamento direto' }}</h3>
+          </summary>
+          <form [formGroup]="formFaturamentoDireto" (ngSubmit)="salvarFaturamentoDireto()">
+            <div class="grid">
+              <label class="grid__full">
+                Item do contrato
+                <select formControlName="item">
+                  <option value="">Selecione o item</option>
+                  @for (item of saldo(); track chaveItemSaldo(item)) {
+                    <option [value]="chaveItemSaldo(item)">{{ item.descricao }}</option>
+                  }
+                </select>
+              </label>
+              <label>
+                Fornecedor
+                <input type="text" formControlName="fornecedorNome" maxlength="200" />
+              </label>
+              <label>
+                Número da nota
+                <input type="text" formControlName="numeroNota" maxlength="50" />
+              </label>
+              <label>
+                Data de emissão
+                <input type="date" formControlName="dataEmissao" />
+              </label>
+              <label>
+                Valor (R$)
+                <input type="number" step="0.01" min="0.01" formControlName="valor" />
+              </label>
+            </div>
+
+            @if (erroFaturamentoDireto()) {
+              <p class="status status--erro">{{ erroFaturamentoDireto() }}</p>
+            }
+
+            <div class="acoes-form">
+              @if (faturamentoDiretoEmEdicaoId() !== null) {
+                <button type="button" class="botao botao--texto" (click)="cancelarEdicaoFaturamentoDireto()">Cancelar</button>
+              }
+              <button type="submit" class="botao botao--primario" [disabled]="salvandoFaturamentoDireto() || formFaturamentoDireto.invalid">
+                {{ salvandoFaturamentoDireto() ? 'Salvando...' : faturamentoDiretoEmEdicaoId() !== null ? 'Salvar alterações' : 'Registrar' }}
+              </button>
+            </div>
+          </form>
+        </details>
       } @else {
         <p class="status">Nenhum item de saldo disponível.</p>
       }

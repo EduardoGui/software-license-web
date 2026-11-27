@@ -16,6 +16,7 @@ import {
   ContratoDetalhe,
   ContratoSaldoItem,
   ContratoStatus,
+  FaturamentoDireto,
   MedicaoBm,
   MedicaoBmAcerto,
   MedicaoBmImposto,
@@ -89,6 +90,23 @@ export class ContratoView {
   protected readonly erroRateioUa = signal<string | null>(null);
 
   protected readonly saldo = signal<ContratoSaldoItem[]>([]);
+
+  // Faturamento direto: lista plana derivada do saldo (cada linha já traz seus lançamentos).
+  protected readonly faturamentosDiretos = computed(() =>
+    this.saldo().flatMap((s) => s.faturamentosDiretos.map((f) => ({ ...f, itemDescricao: s.descricao }))),
+  );
+  protected readonly faturamentoDiretoEmEdicaoId = signal<number | null>(null);
+  protected readonly salvandoFaturamentoDireto = signal(false);
+  protected readonly erroFaturamentoDireto = signal<string | null>(null);
+  protected readonly confirmandoExclusaoFaturamentoDiretoId = signal<number | null>(null);
+  protected readonly formFaturamentoDireto = this.fb.nonNullable.group({
+    // "c:<id>" = item do contrato; "a:<id>" = item novo de aditivo.
+    item: ['', Validators.required],
+    fornecedorNome: ['', [Validators.required, Validators.maxLength(200)]],
+    valor: this.fb.control<number | null>(null, [Validators.required, Validators.min(0.01)]),
+    numeroNota: ['', [Validators.required, Validators.maxLength(50)]],
+    dataEmissao: ['', Validators.required],
+  });
 
   protected readonly formDados = this.fb.nonNullable.group({
     objeto: ['', Validators.required],
@@ -382,6 +400,89 @@ export class ContratoView {
       error: (err) => {
         this.formalizandoId.set(null);
         this.erroAditivo.set(err?.error?.message ?? 'Não foi possível formalizar o aditivo.');
+      },
+    });
+  }
+
+  protected chaveItemSaldo(item: ContratoSaldoItem): string {
+    return item.contratoItemId !== null ? `c:${item.contratoItemId}` : `a:${item.aditivoItemId}`;
+  }
+
+  protected salvarFaturamentoDireto(): void {
+    if (this.formFaturamentoDireto.invalid) {
+      this.formFaturamentoDireto.markAllAsTouched();
+      return;
+    }
+
+    const v = this.formFaturamentoDireto.getRawValue();
+    const emEdicaoId = this.faturamentoDiretoEmEdicaoId();
+    const dados = {
+      fornecedorNome: v.fornecedorNome.trim(),
+      valor: v.valor ?? 0,
+      numeroNota: v.numeroNota.trim(),
+      dataEmissao: v.dataEmissao,
+    };
+
+    this.salvandoFaturamentoDireto.set(true);
+    this.erroFaturamentoDireto.set(null);
+
+    const [tipo, id] = v.item.split(':');
+    const requisicao =
+      emEdicaoId !== null
+        ? this.contratoService.atualizarFaturamentoDireto(this.contratoId, emEdicaoId, dados)
+        : this.contratoService.criarFaturamentoDireto(this.contratoId, {
+            ...dados,
+            contratoItemId: tipo === 'c' ? Number(id) : null,
+            aditivoItemId: tipo === 'a' ? Number(id) : null,
+          });
+
+    requisicao.subscribe({
+      next: () => {
+        this.salvandoFaturamentoDireto.set(false);
+        this.cancelarEdicaoFaturamentoDireto();
+        this.carregarSaldo();
+      },
+      error: (err) => {
+        this.salvandoFaturamentoDireto.set(false);
+        this.erroFaturamentoDireto.set(err?.error?.message ?? 'Não foi possível salvar o faturamento direto.');
+      },
+    });
+  }
+
+  protected editarFaturamentoDireto(f: FaturamentoDireto): void {
+    this.faturamentoDiretoEmEdicaoId.set(f.id);
+    this.erroFaturamentoDireto.set(null);
+    this.formFaturamentoDireto.reset({
+      item: f.contratoItemId !== null ? `c:${f.contratoItemId}` : `a:${f.aditivoItemId}`,
+      fornecedorNome: f.fornecedorNome,
+      valor: f.valor,
+      numeroNota: f.numeroNota,
+      dataEmissao: f.dataEmissao,
+    });
+    this.formFaturamentoDireto.controls.item.disable();
+  }
+
+  protected cancelarEdicaoFaturamentoDireto(): void {
+    this.faturamentoDiretoEmEdicaoId.set(null);
+    this.erroFaturamentoDireto.set(null);
+    this.formFaturamentoDireto.controls.item.enable();
+    this.formFaturamentoDireto.reset({ item: '', fornecedorNome: '', valor: null, numeroNota: '', dataEmissao: '' });
+  }
+
+  protected excluirFaturamentoDireto(faturamentoId: number): void {
+    this.erroFaturamentoDireto.set(null);
+
+    this.contratoService.excluirFaturamentoDireto(this.contratoId, faturamentoId).subscribe({
+      next: () => {
+        this.confirmandoExclusaoFaturamentoDiretoId.set(null);
+        if (this.faturamentoDiretoEmEdicaoId() === faturamentoId) {
+          this.cancelarEdicaoFaturamentoDireto();
+        }
+        this.carregarSaldo();
+      },
+      error: (err) => {
+        this.confirmandoExclusaoFaturamentoDiretoId.set(null);
+        this.erroFaturamentoDireto.set(err?.error?.message ?? 'Não foi possível excluir o faturamento direto.');
       },
     });
   }

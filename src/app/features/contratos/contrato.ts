@@ -299,8 +299,32 @@ export interface ContratoSaldoItem {
   saldoQuantidade: number;
   valorUnitario: number;
   valorContratadoAtual: number;
+  faturadoDireto: number;
   saldoValor: number;
+  faturamentosDiretos: FaturamentoDireto[];
 }
+
+// Valor de um item que o terceiro faturou direto contra a Hope (controle visual; reduz só o saldo de valor).
+export interface FaturamentoDireto {
+  id: number;
+  contratoItemId: number | null;
+  aditivoItemId: number | null;
+  fornecedorNome: string;
+  valor: number;
+  numeroNota: string;
+  dataEmissao: string;
+}
+
+export interface CreateFaturamentoDiretoPayload {
+  contratoItemId: number | null;
+  aditivoItemId: number | null;
+  fornecedorNome: string;
+  valor: number;
+  numeroNota: string;
+  dataEmissao: string;
+}
+
+export type UpdateFaturamentoDiretoPayload = Omit<CreateFaturamentoDiretoPayload, 'contratoItemId' | 'aditivoItemId'>;
 
 export interface RelatorioValidacaoAditivo {
   numero: number;

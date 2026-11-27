@@ -12,6 +12,9 @@ import {
   ContratoMedicaoConfig,
   ContratoSaldoItem,
   CreateAditivoPayload,
+  CreateFaturamentoDiretoPayload,
+  FaturamentoDireto,
+  UpdateFaturamentoDiretoPayload,
   CreateContratoPayload,
   CreateMedicaoBmPayload,
   DefinirRateioUaPayload,
@@ -84,6 +87,18 @@ export class ContratoService {
 
   formalizarAditivo(contratoId: number, aditivoId: number): Observable<Aditivo> {
     return this.http.patch<Aditivo>(`${this.baseUrl}/${contratoId}/aditivos/${aditivoId}/formalizar`, {});
+  }
+
+  criarFaturamentoDireto(contratoId: number, payload: CreateFaturamentoDiretoPayload): Observable<FaturamentoDireto> {
+    return this.http.post<FaturamentoDireto>(`${this.baseUrl}/${contratoId}/faturamentos-diretos`, payload);
+  }
+
+  atualizarFaturamentoDireto(contratoId: number, faturamentoId: number, payload: UpdateFaturamentoDiretoPayload): Observable<FaturamentoDireto> {
+    return this.http.put<FaturamentoDireto>(`${this.baseUrl}/${contratoId}/faturamentos-diretos/${faturamentoId}`, payload);
+  }
+
+  excluirFaturamentoDireto(contratoId: number, faturamentoId: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${contratoId}/faturamentos-diretos/${faturamentoId}`);
   }
 
   listarMedicoes(contratoId: number): Observable<MedicaoBm[]> {

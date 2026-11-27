@@ -550,3 +550,18 @@ input:disabled {
   display: flex;
   gap: 0.5rem;
 }
+
+.ajuda {
+  margin: 0 0 0.75rem;
+  font-size: 0.8rem;
+  color: var(--color-secondary);
+}
+
+.valor-negativo {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.acoes-linha {
+  white-space: nowrap;
+}
