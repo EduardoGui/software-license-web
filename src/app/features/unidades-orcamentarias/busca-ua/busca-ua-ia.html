@@ -86,9 +86,13 @@
                   ({{ resultado.motivo.usos }}× com esta UA)
                 }
               } @else {
-                Compatível com a descrição e a apropriação da UA
-                @if (resultado.ua.apropriacao) {
-                  : {{ resultado.ua.apropriacao }}
+                @if (resultado.motivo.trecho) {
+                  Compatível com {{ resultado.motivo.origemTrecho === 'insumo' ? 'o insumo' : 'a apropriação' }} da UA: “{{ resultado.motivo.trecho }}”
+                } @else {
+                  Compatível com a descrição e a apropriação da UA
+                  @if (resultado.ua.apropriacao) {
+                    : {{ resultado.ua.apropriacao }}
+                  }
                 }
               }
             </div>
@@ -108,7 +112,7 @@
     </ol>
     <p class="busca-ia__rodape">
       A probabilidade é uma estimativa calibrada em lançamentos anteriores (nas sugestões acima de 70%, a IA acertou
-      cerca de 86% das vezes). Confira sempre antes de usar.
+      cerca de 82% das vezes). Confira sempre antes de usar.
     </p>
   }
 </section>

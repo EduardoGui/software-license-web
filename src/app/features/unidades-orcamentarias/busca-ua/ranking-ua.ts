@@ -19,11 +19,13 @@ export interface UaParaBusca {
   descricao: string;
   setorNome: string;
   apropriacao: string | null;
+  // Insumo P (UAU): um por linha, ex.: "P7172 (locação notebooks/celulares)". A descrição entre parênteses entra no texto
+  // da UA; o código sozinho não diz nada ao modelo.
+  insumoUau?: string | null;
   // Demais colunas do Plano de UA, só para exibir no resultado (não entram no cálculo).
   gerencia?: string;
   setor?: string;
   tipo?: string | null;
-  insumoUau?: string | null;
   obraUau?: string | null;
 }
 
@@ -58,14 +60,15 @@ export interface ParametrosBusca {
 }
 
 // Calibrados em 2026-12-07 com 129 lançamentos reais (descrição → UA), modelo multilingual-e5-small, avaliação
-// "deixa um de fora": a UA correta ficou na 1ª posição em ~57% dos casos, até a 3ª em ~74% e até a 5ª em ~79%.
-// Quando o sistema estima 70% ou mais para a 1ª opção, o acerto real foi de 86%. Se trocar o modelo, recalibrar
+// "deixa um de fora": a UA correta ficou na 1ª posição em ~58% dos casos, até a 3ª em ~71% e até a 5ª em ~80%
+// (texto da UA com apropriação e insumos do UAU pesa mais que o histórico: melhora consultas curtas e genéricas).
+// Quando o sistema estima 70% ou mais para a 1ª opção, o acerto real foi de 82%. Se trocar o modelo, recalibrar
 // (os cossenos mudam de escala).
 export const PARAMETROS_PADRAO: ParametrosBusca = {
-  pesoTextual: 0.7,
-  semanticoMin: 0.7,
+  pesoTextual: 0.5,
+  semanticoMin: 0.8,
   semanticoMax: 1,
-  pesoTextoUa: 0.8,
+  pesoTextoUa: 1.2,
   temperatura: 0.07,
   pontuacaoMinima: 0.25,
 };
@@ -75,6 +78,9 @@ export interface MotivoResultado {
   // Para 'historico': descrição do lançamento parecido e quantas vezes foi lançado com esta UA.
   descricaoParecida?: string;
   usos?: number;
+  // Para 'texto-ua': trecho da UA que mais se parece com o texto digitado e de onde ele veio.
+  trecho?: string;
+  origemTrecho?: 'apropriacao' | 'insumo';
 }
 
 export interface ResultadoBuscaUa {
@@ -85,18 +91,41 @@ export interface ResultadoBuscaUa {
   motivo: MotivoResultado;
 }
 
-export function textoDaUa(ua: UaParaBusca): string {
-  return `${ua.setorNome} — ${ua.descricao}: ${ua.apropriacao ?? ''}`;
+// Descrições dos insumos do UAU ("P7172 (locação notebooks/celulares)" -> "locação notebooks/celulares").
+// Insumo só com o código (sem parênteses) não ajuda a busca e é ignorado.
+export function descricoesInsumo(insumoUau: string | null | undefined): string[] {
+  return (insumoUau ?? '')
+    .split(/\r?\n/)
+    .map((linha) => /\(([^)]+)\)/.exec(linha)?.[1]?.trim() ?? '')
+    .filter((descricao) => descricao.length >= 3);
 }
 
-// Trechos curtos da UA para comparação semântica: a descrição seguida de cada item da apropriação
-// (separados por vírgula, ponto e vírgula, ponto ou "e").
-export function fragmentosDaUa(ua: UaParaBusca): string[] {
+export function textoDaUa(ua: UaParaBusca): string {
+  const insumos = descricoesInsumo(ua.insumoUau);
+  const sufixo = insumos.length > 0 ? ` Insumos: ${insumos.join('; ')}.` : '';
+  return `${ua.setorNome} — ${ua.descricao}: ${ua.apropriacao ?? ''}${sufixo}`;
+}
+
+export interface TrechoUa {
+  texto: string;
+  origem: 'apropriacao' | 'insumo';
+}
+
+// Cada item da apropriação (separados por vírgula, ponto e vírgula, ponto ou "e") e cada insumo do UAU.
+export function trechosDaUa(ua: UaParaBusca): TrechoUa[] {
   const itens = (ua.apropriacao ?? '')
     .split(/[,;.]| e /)
     .map((parte) => parte.trim())
     .filter((parte) => parte.length >= 4);
-  return itens.map((parte) => `${ua.descricao}: ${parte}`);
+  return [
+    ...itens.map((texto) => ({ texto, origem: 'apropriacao' as const })),
+    ...descricoesInsumo(ua.insumoUau).map((texto) => ({ texto, origem: 'insumo' as const })),
+  ];
+}
+
+// Trechos curtos da UA para comparação semântica: a descrição seguida de cada trecho.
+export function fragmentosDaUa(ua: UaParaBusca): string[] {
+  return trechosDaUa(ua).map((trecho) => `${ua.descricao}: ${trecho.texto}`);
 }
 
 export interface IndiceBuscaUa {
@@ -173,15 +202,21 @@ export function buscarUas(
   indice.uas.forEach((_, j) => {
     const textual = cosenoEsparso(consultaUa, indice.vetoresUa[j]);
     let semantico = vetores ? cosenoDenso(vetores.consulta, vetores.uas[j]) : null;
+    let melhorTrecho = -1;
     if (vetores?.fragmentosUa) {
-      for (const fragmento of vetores.fragmentosUa[j] ?? []) {
-        semantico = Math.max(semantico ?? 0, cosenoDenso(vetores.consulta, fragmento));
-      }
+      (vetores.fragmentosUa[j] ?? []).forEach((fragmento, k) => {
+        const similaridade = cosenoDenso(vetores.consulta, fragmento);
+        if (similaridade > (semantico ?? 0)) {
+          semantico = similaridade;
+          melhorTrecho = k;
+        }
+      });
     }
     const pontuacao = parametros.pesoTextoUa * pontuarComparacao(textual, semantico, parametros);
     if (pontuacao > pontuacoes[j]) {
       pontuacoes[j] = pontuacao;
-      motivos[j] = { tipo: 'texto-ua' };
+      const trecho = melhorTrecho >= 0 ? trechosDaUa(indice.uas[j])[melhorTrecho] : undefined;
+      motivos[j] = { tipo: 'texto-ua', trecho: trecho?.texto, origemTrecho: trecho?.origem };
     }
   });
 
