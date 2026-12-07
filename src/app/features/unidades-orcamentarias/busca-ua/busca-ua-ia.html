@@ -1,0 +1,114 @@
+<section class="busca-ia" aria-labelledby="busca-ia-titulo">
+  <h2 id="busca-ia-titulo">Qual UA usar? Pergunte à IA</h2>
+  <p class="busca-ia__ajuda">
+    Descreva a despesa ou atividade com o que você sabe (o que é, para que serve, fornecedor). A IA compara com os
+    lançamentos já feitos e com o texto de cada UA e lista as mais prováveis, na ordem.
+  </p>
+
+  <form class="busca-ia__form" (ngSubmit)="buscar()">
+    <textarea
+      name="consulta"
+      rows="2"
+      maxlength="500"
+      [(ngModel)]="consulta"
+      [disabled]="buscando()"
+      placeholder="ex.: locação de notebooks para a equipe, mensal, fornecedor Brain"
+      aria-label="Descrição da atividade, serviço ou aquisição"
+    ></textarea>
+    <div class="busca-ia__acoes">
+      <button type="submit" class="botao botao--primario" [disabled]="buscando() || consulta.trim().length < 3">
+        {{ buscando() ? 'Buscando...' : 'Buscar UAs com IA' }}
+      </button>
+      @if (resultados() !== null || erro()) {
+        <button type="button" class="botao botao--texto" (click)="limpar()" [disabled]="buscando()">Limpar</button>
+      }
+    </div>
+  </form>
+
+  @if (buscando()) {
+    <p class="status" role="status">
+      {{ etapa() }}
+      @if (modeloBaixando()) {
+        <span class="progresso" aria-label="Progresso do download do modelo">
+          <span class="progresso__barra" [style.width.%]="embeddings.progresso()"></span>
+        </span>
+        <span class="progresso__texto">{{ embeddings.progresso() }}%</span>
+      }
+    </p>
+  }
+
+  @if (erro()) {
+    <p class="status status--erro" role="alert">{{ erro() }}</p>
+  }
+
+  @if (avisoSemIa()) {
+    <p class="status status--aviso" role="status">
+      O modelo de IA não pôde ser carregado agora; o resultado abaixo usa apenas a comparação de textos e o histórico
+      (menos preciso).
+    </p>
+  }
+
+  @if (resultados(); as lista) {
+    @if (!relevante()) {
+      <p class="status status--aviso" role="status">
+        Nenhuma UA tem relevância suficiente para esse texto. Tente descrever com mais detalhes (o que é, para que
+        serve) ou use os filtros abaixo. As mais próximas aparecem a seguir só como referência.
+      </p>
+    }
+
+    @if (relevante() && incerta()) {
+      <p class="status status--aviso" role="status">
+        Confiança baixa: a IA não tem certeza de qual é a UA certa. Confira as primeiras opções com o motivo de cada
+        uma, ou descreva com mais detalhes (o que é, para que serve) e busque de novo.
+      </p>
+    }
+
+    <ol class="resultados" aria-label="UAs sugeridas, da mais para a menos provável">
+      @for (resultado of lista; track resultado.ua.id; let posicao = $index) {
+        <li class="resultado" [class.resultado--escolhida]="escolhida() === resultado.ua.id" [class.resultado--fraca]="!relevante()">
+          <span class="resultado__posicao" aria-hidden="true">{{ posicao + 1 }}</span>
+          <div class="resultado__corpo">
+            <div class="resultado__titulo">
+              <strong>{{ resultado.ua.codigo }}</strong>
+              <span>{{ resultado.ua.descricao }}</span>
+            </div>
+            <dl class="resultado__uau">
+              <div><dt>Tipo</dt><dd>{{ resultado.ua.tipo || '-' }}</dd></div>
+              <div><dt>Gerência</dt><dd>{{ resultado.ua.gerencia || '-' }}</dd></div>
+              <div><dt>Setor</dt><dd>{{ resultado.ua.setor || '-' }}</dd></div>
+              <div><dt>Insumo P (UAU)</dt><dd class="linhas">{{ resultado.ua.insumoUau || '-' }}</dd></div>
+              <div><dt>Obra (UAU)</dt><dd class="linhas">{{ resultado.ua.obraUau || '-' }}</dd></div>
+            </dl>
+            <div class="resultado__motivo">
+              @if (resultado.motivo.tipo === 'historico') {
+                Parecida com um lançamento anterior: “{{ resultado.motivo.descricaoParecida }}”
+                @if ((resultado.motivo.usos ?? 0) > 1) {
+                  ({{ resultado.motivo.usos }}× com esta UA)
+                }
+              } @else {
+                Compatível com a descrição e a apropriação da UA
+                @if (resultado.ua.apropriacao) {
+                  : {{ resultado.ua.apropriacao }}
+                }
+              }
+            </div>
+          </div>
+          <div class="resultado__prob" [attr.aria-label]="'Probabilidade estimada de ' + percentual(resultado) + ' por cento'">
+            <span class="resultado__percentual">{{ percentual(resultado) }}%</span>
+            <span class="barra"><span class="barra__preenchimento" [style.width.%]="percentual(resultado)"></span></span>
+          </div>
+          <div class="resultado__acoes">
+            <button type="button" class="botao" (click)="escolher(resultado)">
+              {{ escolhida() === resultado.ua.id ? 'Selecionada' : 'Selecionar' }}
+            </button>
+            <a class="botao botao--texto" [routerLink]="['/dp/unidades-orcamentarias', resultado.ua.id, 'editar']">Abrir</a>
+          </div>
+        </li>
+      }
+    </ol>
+    <p class="busca-ia__rodape">
+      A probabilidade é uma estimativa calibrada em lançamentos anteriores (nas sugestões acima de 70%, a IA acertou
+      cerca de 86% das vezes). Confira sempre antes de usar.
+    </p>
+  }
+</section>

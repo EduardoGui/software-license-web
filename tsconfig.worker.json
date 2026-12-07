@@ -1,0 +1,9 @@
+/* Configuração dos Web Workers (sem tipos de DOM). */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["es2022", "webworker"],
+    "types": []
+  },
+  "include": ["src/**/*.worker.ts"]
+}

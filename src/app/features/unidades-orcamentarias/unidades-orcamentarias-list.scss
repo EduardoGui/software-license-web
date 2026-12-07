@@ -115,6 +115,11 @@ th {
 }
 
 // Apropriação aparece inteira: a coluna ganha largura e o texto quebra linha (respeitando quebras do cadastro).
+.celula-linhas {
+  white-space: pre-line;
+  min-width: 140px;
+}
+
 .celula-apropriacao {
   min-width: 520px;
   max-width: 760px;
@@ -159,4 +164,8 @@ th {
 
 .acoes a:hover {
   background: var(--color-primary-tint);
+}
+
+.linha--destaque td {
+  background: var(--color-tertiary-tint);
 }

@@ -47,6 +47,26 @@
       </label>
 
       <label>
+        Tipo
+        <select formControlName="tipo">
+          <option value="">Não informado</option>
+          @for (tipo of tipos; track tipo) {
+            <option [value]="tipo">{{ tipo }}</option>
+          }
+        </select>
+      </label>
+
+      <label>
+        Insumo P (UAU)
+        <textarea rows="2" formControlName="insumoUau" maxlength="500" placeholder="Um código por linha, ex.: P6717 (direção)"></textarea>
+      </label>
+
+      <label>
+        Obra (UAU)
+        <textarea rows="2" formControlName="obraUau" maxlength="300" placeholder="ex.: 4158r - RH"></textarea>
+      </label>
+
+      <label>
         Status
         <select formControlName="ativa">
           <option [ngValue]="true">Ativa</option>

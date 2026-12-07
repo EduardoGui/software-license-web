@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Setor } from '../setores/setor';
 import { SetorService } from '../setores/setor.service';
 import { Icon } from '../../shared/icons/icon';
+import { TIPOS_UA } from './unidade-orcamentaria';
 import { UnidadeOrcamentariaService } from './unidade-orcamentaria.service';
 
 @Component({
@@ -28,11 +29,16 @@ export class UnidadeOrcamentariaForm {
   protected readonly salvando = signal(false);
   protected readonly erro = signal<string | null>(null);
 
+  protected readonly tipos = TIPOS_UA;
+
   protected readonly form = this.fb.nonNullable.group({
     setorId: this.fb.control<number | null>(null, Validators.required),
     codigo: ['', Validators.required],
     descricao: ['', Validators.required],
     apropriacao: [''],
+    tipo: [''],
+    insumoUau: [''],
+    obraUau: [''],
     ativa: [true, Validators.required],
   });
 
@@ -64,6 +70,9 @@ export class UnidadeOrcamentariaForm {
           codigo: unidade.codigo,
           descricao: unidade.descricao,
           apropriacao: unidade.apropriacao ?? '',
+          tipo: unidade.tipo ?? '',
+          insumoUau: unidade.insumoUau ?? '',
+          obraUau: unidade.obraUau ?? '',
           ativa: unidade.ativa,
         });
         this.carregando.set(false);
@@ -87,6 +96,9 @@ export class UnidadeOrcamentariaForm {
       codigo: valor.codigo,
       descricao: valor.descricao,
       apropriacao: valor.apropriacao || null,
+      tipo: valor.tipo || null,
+      insumoUau: valor.insumoUau || null,
+      obraUau: valor.obraUau || null,
       ativa: valor.ativa,
     };
 
