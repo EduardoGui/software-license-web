@@ -69,7 +69,7 @@ export class ObrigacoesList {
     'Pago',
   ];
 
-  private readonly etapasForaDoPadrao = ['Aguardar Aprovação BM', 'Pago'];
+  private readonly etapasForaDoPadrao = ['Aguardar Aprovação BM', 'Aguardando Pagamento', 'Pago'];
 
   protected filtro: FiltroObrigacoes = this.filtroPadrao();
 
@@ -184,7 +184,7 @@ export class ObrigacoesList {
     return {
       competenciaDeMes: this.mesAtual,
       competenciaAteMes: this.mesAtual,
-      // Padrão: o que ainda está em andamento (fora "Aguardar Aprovação BM" e "Pago").
+      // Padrão: o que ainda está em andamento (fora "Aguardar Aprovação BM", "Aguardando Pagamento" e "Pago").
       etapas: this.etapasDisponiveis.filter((e) => !this.etapasForaDoPadrao.includes(e)),
       incluirCanceladas: false,
       todosOsPeriodos: true,
