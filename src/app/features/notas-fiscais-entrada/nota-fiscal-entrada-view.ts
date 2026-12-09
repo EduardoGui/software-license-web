@@ -67,6 +67,11 @@ export class NotaFiscalEntradaView {
   protected readonly itemRateioEmEdicao = signal<NotaFiscalItem | null>(null);
   protected readonly salvandoRateio = signal(false);
   protected readonly erroRateio = signal<string | null>(null);
+  // Edição inline do valor unitário de um item de patrimônio já salvo.
+  protected readonly itemValorEmEdicaoId = signal<number | null>(null);
+  protected readonly valorEdicao = signal<number | null>(null);
+  protected readonly salvandoValor = signal(false);
+  protected readonly erroValor = signal<string | null>(null);
 
   constructor() {
     this.unidadeOrcamentariaService.listar({ ativa: true }).subscribe((unidades) => this.unidadesOrcamentarias.set(unidades));
@@ -108,6 +113,40 @@ export class NotaFiscalEntradaView {
 
   protected linhasIniciaisRateioNovo(): RateioUaLinha[] {
     return this.rateioNovoCompleto() ? this.rateioNovoItem() : [];
+  }
+
+  protected editarValor(item: NotaFiscalItem): void {
+    this.erroValor.set(null);
+    this.valorEdicao.set(item.valorUnitario);
+    this.itemValorEmEdicaoId.set(item.id);
+  }
+
+  protected cancelarValor(): void {
+    this.itemValorEmEdicaoId.set(null);
+    this.erroValor.set(null);
+  }
+
+  protected salvarValor(item: NotaFiscalItem): void {
+    const valor = this.valorEdicao();
+    if (valor === null || valor === undefined || Number.isNaN(Number(valor)) || Number(valor) < 0) {
+      this.erroValor.set('Informe um valor igual ou maior que zero.');
+      return;
+    }
+
+    this.salvandoValor.set(true);
+    this.erroValor.set(null);
+
+    this.notaFiscalEntradaService.definirValorUnitario(this.notaId, item.id, Number(valor)).subscribe({
+      next: () => {
+        this.salvandoValor.set(false);
+        this.itemValorEmEdicaoId.set(null);
+        this.carregar();
+      },
+      error: (err) => {
+        this.salvandoValor.set(false);
+        this.erroValor.set(err?.error?.message ?? 'Não foi possível salvar o valor unitário.');
+      },
+    });
   }
 
   protected abrirRateioNovo(): void {
@@ -177,6 +216,11 @@ export class NotaFiscalEntradaView {
 
     if (valor.destino === 'Patrimonio' && !valor.tipoPatrimonioId) {
       this.erroItem.set('Selecione o tipo de patrimônio.');
+      return;
+    }
+
+    if (valor.destino === 'Patrimonio' && (valor.valorUnitario === null || valor.valorUnitario === undefined)) {
+      this.erroItem.set('Informe o valor unitário do item de patrimônio (0 se a nota não traz valor).');
       return;
     }
 

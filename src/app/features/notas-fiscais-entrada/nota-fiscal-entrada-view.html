@@ -57,7 +57,42 @@
                 <td>{{ item.destino === 'Patrimonio' ? item.tipoPatrimonioNome : item.tipoEquipamentoNome }}</td>
                 <td>{{ item.descricao || '-' }}</td>
                 <td>{{ item.quantidade }}</td>
-                <td>{{ item.valorUnitario !== null ? (item.valorUnitario | number: '1.2-2') : '-' }}</td>
+                <td>
+                  @if (itemValorEmEdicaoId() === item.id) {
+                    <span class="valor-edicao">
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        aria-label="Valor unitário"
+                        [value]="valorEdicao() ?? ''"
+                        (input)="valorEdicao.set($any($event.target).value === '' ? null : +$any($event.target).value)"
+                        (keydown.enter)="salvarValor(item)"
+                        (keydown.escape)="cancelarValor()"
+                      />
+                      <button type="button" class="botao botao--texto" (click)="salvarValor(item)" [disabled]="salvandoValor()">
+                        {{ salvandoValor() ? 'Salvando...' : 'Salvar' }}
+                      </button>
+                      <button type="button" class="botao botao--texto" (click)="cancelarValor()" [disabled]="salvandoValor()">Cancelar</button>
+                    </span>
+                    @if (erroValor()) {
+                      <span class="status status--erro">{{ erroValor() }}</span>
+                    }
+                  } @else {
+                    {{ item.valorUnitario !== null ? (item.valorUnitario | number: '1.2-2') : '-' }}
+                    @if (item.destino === 'Patrimonio') {
+                      <button
+                        type="button"
+                        class="botao--link"
+                        (click)="editarValor(item)"
+                        [title]="item.valorUnitario === null ? 'Informar valor unitário' : 'Editar valor unitário'"
+                        [attr.aria-label]="item.valorUnitario === null ? 'Informar valor unitário' : 'Editar valor unitário'"
+                      >
+                        <app-icon name="pencil" [size]="16" />
+                      </button>
+                    }
+                  }
+                </td>
                 <td>{{ item.destino === 'Patrimonio' ? (item.localNome || '-') : item.origem }}</td>
                 <td>
                   @if (item.rateioUa.length > 0) {
@@ -141,7 +176,7 @@
         </label>
 
         <label>
-          Valor unitário
+          Valor unitário{{ formItem.value.destino === 'Patrimonio' ? ' *' : '' }}
           <input type="number" min="0" step="0.01" formControlName="valorUnitario" />
         </label>
 

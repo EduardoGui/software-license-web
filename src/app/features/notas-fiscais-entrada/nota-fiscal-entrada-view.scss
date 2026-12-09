@@ -197,3 +197,13 @@ select {
   padding: 0.15rem 0.6rem;
   font-size: 0.75rem;
 }
+
+.valor-edicao {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+
+  input {
+    width: 7rem;
+  }
+}

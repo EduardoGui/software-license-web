@@ -38,6 +38,10 @@ export class NotaFiscalEntradaService {
     return this.http.put<NotaFiscalItem>(`${this.baseUrl}/${notaFiscalEntradaId}/itens/${itemId}/rateio-ua`, { itens });
   }
 
+  definirValorUnitario(notaFiscalEntradaId: number, itemId: number, valorUnitario: number): Observable<NotaFiscalItem> {
+    return this.http.put<NotaFiscalItem>(`${this.baseUrl}/${notaFiscalEntradaId}/itens/${itemId}/valor-unitario`, { valorUnitario });
+  }
+
   adicionarItem(notaFiscalEntradaId: number, payload: NotaFiscalItemPayload): Observable<NotaFiscalItem> {
     return this.http.post<NotaFiscalItem>(`${this.baseUrl}/${notaFiscalEntradaId}/itens`, payload);
   }
