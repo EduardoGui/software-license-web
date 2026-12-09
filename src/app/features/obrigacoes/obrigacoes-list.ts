@@ -159,7 +159,10 @@ export class ObrigacoesList {
       tipoMovimento: this.filtro.tipoMovimento,
       fornecedorId: this.filtro.fornecedorId,
       responsavelUsuarioId: this.filtro.responsavelUsuarioId,
-      etapa: this.filtro.etapas.length > 0 ? this.filtro.etapas.join(',') : undefined,
+      // "Incluir canceladas" também precisa liberar a etapa "Cancelada" — senão o filtro de etapa as esconde.
+      etapa: this.filtro.etapas.length > 0
+        ? [...this.filtro.etapas, ...(this.filtro.incluirCanceladas ? ['Cancelada'] : [])].join(',')
+        : undefined,
       cancelada: this.filtro.incluirCanceladas ? undefined : false,
     };
 
