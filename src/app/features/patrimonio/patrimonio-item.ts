@@ -8,6 +8,7 @@ export interface PatrimonioItem {
   tipoPatrimonioId: number;
   tipoPatrimonioNome: string;
   descricao: string | null;
+  valorUnitario: number | null;
   numeroPatrimonio: string | null;
   localId: number | null;
   localNome: string | null;

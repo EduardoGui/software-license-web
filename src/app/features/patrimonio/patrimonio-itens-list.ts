@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -13,7 +14,7 @@ import { PatrimonioItemService } from './patrimonio-item.service';
 
 @Component({
   selector: 'app-patrimonio-itens-list',
-  imports: [FormsModule, RouterLink, Icon, EntradaPorNota],
+  imports: [DecimalPipe, FormsModule, RouterLink, Icon, EntradaPorNota],
   templateUrl: './patrimonio-itens-list.html',
   styleUrl: './patrimonio-itens-list.scss',
 })

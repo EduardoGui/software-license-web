@@ -62,6 +62,7 @@
             <th>Nº Patrimônio</th>
             <th>Local</th>
             <th>Nota Fiscal</th>
+            <th class="num">Valor unitário</th>
             <th>Status</th>
             <th>Ações</th>
           </tr>
@@ -80,6 +81,7 @@
                   -
                 }
               </td>
+              <td class="num">{{ item.valorUnitario === null ? '-' : 'R$ ' + (item.valorUnitario | number: '1.2-2') }}</td>
               <td>
                 <span class="badge" [class.badge--ativa]="item.status === 'Ativo'" [class.badge--inativa]="item.status !== 'Ativo'">
                   {{ item.status }}
