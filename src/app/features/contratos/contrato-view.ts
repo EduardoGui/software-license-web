@@ -2,6 +2,7 @@ import { DecimalPipe, Location, formatDate } from '@angular/common';
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { switchMap } from 'rxjs';
 
 import { AnexosSecao } from '../../shared/anexos/anexos-secao';
 import { Icon } from '../../shared/icons/icon';
@@ -70,6 +71,10 @@ export class ContratoView {
   protected readonly medicoes = signal<MedicaoBm[]>([]);
   protected readonly medicaoExpandidaId = signal<number | null>(null);
   protected readonly salvandoNovaMedicao = signal(false);
+  // Atalho "Emitir BM" a partir de um item/evento do saldo do contrato.
+  protected readonly eventoParaBm = signal<ContratoSaldoItem | null>(null);
+  protected readonly emitindoBmEvento = signal(false);
+  protected readonly erroBmEvento = signal<string | null>(null);
   protected readonly erroNovaMedicao = signal<string | null>(null);
   protected readonly salvandoItensMedicao = signal(false);
   protected readonly erroItensMedicao = signal<string | null>(null);
@@ -153,6 +158,13 @@ export class ContratoView {
   }
 
   protected readonly formNovaMedicao = this.fb.nonNullable.group({
+    periodoInicio: ['', Validators.required],
+    periodoFim: ['', Validators.required],
+    observacao: [''],
+  });
+
+  protected readonly formEventoBm = this.fb.nonNullable.group({
+    quantidade: [1, [Validators.required, Validators.min(0.000001)]],
     periodoInicio: ['', Validators.required],
     periodoFim: ['', Validators.required],
     observacao: [''],
@@ -527,6 +539,106 @@ export class ContratoView {
 
   private carregarMedicoes(): void {
     this.contratoService.listarMedicoes(this.contratoId).subscribe((medicoes) => this.medicoes.set(medicoes));
+  }
+
+  // BM ainda em andamento (rascunho / aguardando aprovação) que já mede este item/evento.
+  protected bmEmAndamentoDoItem(item: ContratoSaldoItem): MedicaoBm | undefined {
+    return this.medicoes().find(
+      (m) =>
+        (m.status === 'Rascunho' || m.status === 'AguardandoAprovacao') &&
+        m.itens.some(
+          (i) =>
+            i.contratoItemId === item.contratoItemId &&
+            i.aditivoItemId === item.aditivoItemId &&
+            i.quantidadeMedidaNestaBm > 0,
+        ),
+    );
+  }
+
+  protected abrirEmitirBmEvento(item: ContratoSaldoItem): void {
+    const hoje = hojeIso();
+    const [ano, mes] = hoje.split('-').map(Number);
+    const ultimoDia = new Date(ano, mes, 0).getDate();
+    const mm = String(mes).padStart(2, '0');
+    this.erroBmEvento.set(null);
+    this.formEventoBm.reset({
+      quantidade: item.saldoQuantidade,
+      periodoInicio: `${ano}-${mm}-01`,
+      periodoFim: `${ano}-${mm}-${String(ultimoDia).padStart(2, '0')}`,
+      observacao: '',
+    });
+    this.eventoParaBm.set(item);
+  }
+
+  protected fecharEmitirBmEvento(): void {
+    this.eventoParaBm.set(null);
+    this.erroBmEvento.set(null);
+  }
+
+  protected emitirBmEvento(): void {
+    const item = this.eventoParaBm();
+    if (!item) {
+      return;
+    }
+    if (this.formEventoBm.invalid) {
+      this.formEventoBm.markAllAsTouched();
+      return;
+    }
+    const v = this.formEventoBm.getRawValue();
+    if (v.periodoFim <= v.periodoInicio) {
+      this.erroBmEvento.set('O fim do período deve ser posterior ao início.');
+      return;
+    }
+    if (v.quantidade > item.saldoQuantidade) {
+      this.erroBmEvento.set(`Quantidade acima do saldo (${item.saldoQuantidade}).`);
+      return;
+    }
+
+    this.emitindoBmEvento.set(true);
+    this.erroBmEvento.set(null);
+
+    this.contratoService
+      .criarMedicaoBm(this.contratoId, {
+        periodoInicio: v.periodoInicio,
+        periodoFim: v.periodoFim,
+        dataEnvio: null,
+        observacao: v.observacao || `BM do evento: ${item.descricao}`,
+      })
+      .pipe(
+        switchMap((bm) =>
+          this.contratoService.atualizarMedicaoBm(this.contratoId, bm.id, {
+            numeroReferencia: bm.numeroReferencia ?? null,
+            dataEnvio: bm.dataEnvio ?? null,
+            observacao: bm.observacao ?? null,
+            itens: bm.itens.map((i) => ({
+              itemId: i.id,
+              quantidadeMedidaNestaBm:
+                i.contratoItemId === item.contratoItemId && i.aditivoItemId === item.aditivoItemId ? v.quantidade : 0,
+              inicioEfetivo: null,
+              fimEfetivo: null,
+              percentualProRata: null,
+              ajusteManual: null,
+              justificativaAjuste: null,
+            })),
+            acertos: [],
+            impostos: [],
+          }),
+        ),
+      )
+      .subscribe({
+        next: (bm) => {
+          this.emitindoBmEvento.set(false);
+          this.fecharEmitirBmEvento();
+          this.carregarMedicoes();
+          this.preencherFormItensMedicao(bm);
+          this.obrigacoesExtrato()?.recarregar();
+        },
+        error: (err) => {
+          this.emitindoBmEvento.set(false);
+          this.carregarMedicoes();
+          this.erroBmEvento.set(err?.error?.message ?? 'Não foi possível emitir o BM do evento. Confira a lista de BMs.');
+        },
+      });
   }
 
   protected criarMedicaoBm(): void {

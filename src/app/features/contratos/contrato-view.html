@@ -123,6 +123,7 @@
                 <th>Valor contratado (atual)</th>
                 <th>Faturado direto</th>
                 <th>Saldo valor</th>
+                <th>Ação</th>
               </tr>
             </thead>
             <tbody>
@@ -141,11 +142,67 @@
                     }
                   </td>
                   <td [class.valor-negativo]="item.saldoValor < 0">R$ {{ item.saldoValor | number: '1.2-2' }}</td>
+                  <td>
+                    @if (bmEmAndamentoDoItem(item); as bmAndamento) {
+                      <button type="button" class="botao botao--texto" (click)="expandirMedicao(bmAndamento)">
+                        BM nº {{ bmAndamento.numero }} em andamento
+                      </button>
+                    } @else if (item.saldoQuantidade > 0) {
+                      <button type="button" class="botao botao--primario botao--pequeno" (click)="abrirEmitirBmEvento(item)">Emitir BM</button>
+                    } @else {
+                      —
+                    }
+                  </td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
+
+        @if (eventoParaBm(); as ev) {
+          <div class="modal-fundo" (click)="fecharEmitirBmEvento()">
+            <div class="modal modal--medio" role="dialog" aria-modal="true" aria-label="Emitir BM do evento" (click)="$event.stopPropagation()">
+              <div class="modal__cabecalho">
+                <h2>Emitir BM do evento</h2>
+                <button type="button" class="botao-fechar" aria-label="Fechar" (click)="fecharEmitirBmEvento()">×</button>
+              </div>
+              <p><strong>{{ ev.descricao }}</strong></p>
+              <p class="status">
+                Valor do item: R$ {{ ev.valorContratadoAtual | number: '1.2-2' }} · Saldo: {{ ev.saldoQuantidade }} {{ ev.unidade }} (R$ {{ ev.saldoValor | number: '1.2-2' }})
+              </p>
+              <form [formGroup]="formEventoBm" (ngSubmit)="emitirBmEvento()">
+                <div class="grid">
+                  <label>
+                    Quantidade a medir
+                    <input type="number" step="any" min="0" [max]="ev.saldoQuantidade" formControlName="quantidade" />
+                  </label>
+                  <label>
+                    Início do período
+                    <input type="date" formControlName="periodoInicio" />
+                  </label>
+                  <label>
+                    Fim do período
+                    <input type="date" formControlName="periodoFim" />
+                  </label>
+                  <label class="grid__full">
+                    Observação
+                    <textarea rows="2" formControlName="observacao" placeholder="Opcional"></textarea>
+                  </label>
+                </div>
+                <p class="status">Cria o BM em rascunho já com este evento medido; você revisa, anexa e envia para aprovação em seguida.</p>
+                @if (erroBmEvento()) {
+                  <p class="status status--erro">{{ erroBmEvento() }}</p>
+                }
+                <div class="acoes-form">
+                  <button type="button" class="botao" (click)="fecharEmitirBmEvento()">Cancelar</button>
+                  <button type="submit" class="botao botao--primario" [disabled]="emitindoBmEvento()">
+                    {{ emitindoBmEvento() ? 'Emitindo...' : 'Emitir BM' }}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        }
 
         <h3 class="subtitulo">Faturamento direto</h3>
         <p class="ajuda">
