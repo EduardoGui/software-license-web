@@ -33,7 +33,7 @@ interface FiltroObrigacoes {
   competenciaAteMes: string;
   tipoMovimento?: string;
   fornecedorId?: number;
-  // 'minhas' (atribuídas a mim + sem responsável), 'todos', 'sem' (sem responsável) ou o id do usuário escolhido.
+  // 'minhas' (atribuídas a mim, ou sem responsável e não criadas por outra pessoa), 'todos', 'sem' (sem responsável) ou o id do usuário escolhido.
   responsavel: string;
   etapas: string[];
   incluirCanceladas: boolean;
@@ -190,7 +190,13 @@ export class ObrigacoesList {
     switch (this.filtro.responsavel) {
       case 'minhas': {
         const meuId = this.authService.obterUsuarioId();
-        return lista.filter((o) => o.responsavelUsuarioId === null || o.responsavelUsuarioId === meuId);
+        return lista.filter((o) => {
+          if (o.responsavelUsuarioId !== null) {
+            return o.responsavelUsuarioId === meuId;
+          }
+          // Sem responsável: some o que outra pessoa criou; ficam as minhas e as geradas de medição (sem criador).
+          return o.criadoPorUsuarioId == null || o.criadoPorUsuarioId === meuId;
+        });
       }
       case 'sem':
         return lista.filter((o) => o.responsavelUsuarioId === null);
@@ -212,7 +218,7 @@ export class ObrigacoesList {
       etapas: this.etapasDisponiveis.filter((e) => !this.etapasForaDoPadrao.includes(e)),
       incluirCanceladas: false,
       todosOsPeriodos: true,
-      // Administrador vê por padrão só o que é dele (ou ainda sem dono); as dos outros responsáveis ele escolhe no filtro.
+      // Administrador vê por padrão só o que é dele (atribuído a ele, criado por ele ou gerado de medição); o resto ele escolhe no filtro.
       responsavel: this.authService.ehAdministrador() ? 'minhas' : 'todos',
     };
   }

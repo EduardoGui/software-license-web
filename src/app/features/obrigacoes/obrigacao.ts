@@ -51,6 +51,7 @@ export interface Obrigacao {
   exigeAssinatura: boolean;
   ordemCompraAssinada: boolean;
   criadoPorNome: string | null;
+  criadoPorUsuarioId?: number | null;
   /** Usuário Administrativo a quem o Administrador atribuiu a obrigação para acompanhar e agir. */
   responsavelUsuarioId: number | null;
   responsavelNome: string | null;

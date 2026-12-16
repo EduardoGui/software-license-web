@@ -53,7 +53,7 @@
       <label>
         Responsável
         <select name="responsavel" [(ngModel)]="filtro.responsavel">
-          <option value="minhas">Minhas e sem responsável</option>
+          <option value="minhas">Minhas (inclui medições)</option>
           <option value="todos">Todos</option>
           <option value="sem">Sem responsável</option>
           @for (responsavel of responsaveis(); track responsavel.usuarioId) {
