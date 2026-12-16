@@ -17,6 +17,9 @@ export interface Equipamento {
   dataChegada: string | null;
   valorMensal: number | null;
   dataInicioContrato: string | null;
+  numeroRomaneio: string | null;
+  grupoLocacaoId: number | null;
+  grupoLocacaoTitulo: string | null;
   dataFimContrato: string | null;
   status: EquipamentoStatus;
   dataBaixa: string | null;
@@ -24,6 +27,7 @@ export interface Equipamento {
   observacao: string | null;
   usuarioAtualId: number | null;
   usuarioAtualNome: string | null;
+  emBackup: boolean;
   dataCriacao: string;
   dataAtualizacao: string;
 }
@@ -35,6 +39,9 @@ export interface EquipamentoPayload {
   patrimonio: string | null;
   fornecedorNome: string | null;
   valorMensal: number | null;
+  dataInicioContrato: string | null;
+  numeroRomaneio: string | null;
+  grupoLocacaoId: number | null;
   dataFimContrato: string | null;
   status: 'Disponivel' | 'Manutencao';
   observacao: string | null;

@@ -141,6 +141,12 @@ th {
   color: #15803d;
 }
 
+.badge--backup {
+  background: var(--color-bg-subtle);
+  color: var(--color-secondary);
+  border: 1px dashed var(--color-border);
+}
+
 .badge--emuso {
   background: var(--color-tertiary-tint);
   color: var(--color-tertiary);

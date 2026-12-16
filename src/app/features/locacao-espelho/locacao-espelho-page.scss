@@ -1,0 +1,249 @@
+.espelho {
+  max-width: 1200px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+  font-family: system-ui, sans-serif;
+}
+
+.topo {
+  margin-bottom: 1rem;
+}
+
+h1 {
+  color: var(--color-primary);
+  margin: 0;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  background: #fff;
+  border: 1px solid var(--color-border-light);
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.filtros label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--color-text);
+}
+
+.filtros input,
+.filtros select {
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+
+.filtros__acoes {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.botao {
+  border: 1px solid var(--color-primary);
+  background: #fff;
+  color: var(--color-primary);
+  padding: 0.45rem 0.9rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  text-decoration: none;
+  display: inline-block;
+}
+
+.botao:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.botao--primario {
+  background: var(--color-primary);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.botao--texto {
+  border-color: transparent;
+  color: var(--color-secondary);
+}
+
+.status {
+  color: var(--color-secondary);
+}
+
+.status--erro {
+  color: #b91c1c;
+}
+
+.resumo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+  color: var(--color-text);
+  font-size: 0.9rem;
+}
+
+.tabela-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--color-border-light);
+  border-radius: 8px;
+}
+
+table {
+  width: 100%;
+  min-width: 980px;
+  border-collapse: collapse;
+  background: #fff;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+th {
+  font-size: 0.75rem;
+  background: var(--color-bg-page);
+  color: var(--color-text);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+}
+
+tfoot td {
+  background: var(--color-bg-subtle);
+  border-bottom: none;
+  border-top: 2px solid var(--color-border-light);
+}
+
+.topo p,
+.ajuda {
+  color: var(--color-secondary);
+  font-size: 0.85rem;
+  margin: 0.25rem 0 0.75rem;
+}
+
+h2 {
+  color: var(--color-primary);
+  font-size: 1.05rem;
+  margin: 1.5rem 0 0.5rem;
+}
+
+.filtros__largo input {
+  min-width: 200px;
+}
+
+.curto {
+  width: 5rem;
+}
+
+.resumo__acoes {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.forte {
+  font-weight: 600;
+}
+
+tbody .secao td {
+  background: var(--color-primary-tint);
+  color: var(--color-primary);
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.03em;
+}
+
+tbody .subtotal td {
+  background: var(--color-bg-subtle);
+  font-weight: 700;
+  text-align: right;
+}
+
+tbody .subtotal td.num {
+  text-align: right;
+}
+
+.linha--alerta td {
+  background: #fef3c7;
+}
+
+tfoot td {
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--color-primary);
+}
+
+tfoot td:first-child {
+  text-align: right;
+}
+
+.avisos {
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  color: #78350f;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.88rem;
+
+  ul {
+    margin: 0.4rem 0 0;
+    padding-left: 1.2rem;
+  }
+}
+
+.cadastro {
+  background: #fff;
+  border: 1px solid var(--color-border-light);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+}
+
+.cadastro__linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--color-border-light);
+  font-size: 0.9rem;
+}
+
+.cadastro__novo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+
+  input {
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    font-size: 0.9rem;
+  }
+
+  input[type='text'] {
+    flex: 1;
+    min-width: 180px;
+  }
+}

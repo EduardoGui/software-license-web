@@ -1,0 +1,173 @@
+<section class="espelho">
+  <header class="topo">
+    <h1>Espelho de Medição — Locação</h1>
+    <p>Relatório mensal enviado ao fornecedor: cobra do envio do romaneio, não cobra períodos em Backup e usa mês comercial de 30 dias.</p>
+  </header>
+
+  <form class="filtros" (ngSubmit)="gerar()">
+    <label>
+      Ano
+      <select name="ano" [(ngModel)]="filtro.ano">
+        @for (ano of anos; track ano) { <option [ngValue]="ano">{{ ano }}</option> }
+      </select>
+    </label>
+    <label>
+      Mês
+      <select name="mes" [(ngModel)]="filtro.mes">
+        @for (nome of nomesMeses; track nome; let i = $index) { <option [ngValue]="i + 1">{{ nome }}</option> }
+      </select>
+    </label>
+    <label class="filtros__largo">
+      Fornecedor
+      <input type="text" name="fornecedor" [(ngModel)]="filtro.fornecedorNome" placeholder="Ex.: Brain" />
+    </label>
+    <label>
+      Nº do BM
+      <input type="text" name="bm" [(ngModel)]="filtro.numeroBm" maxlength="10" placeholder="Ex.: 10" class="curto" />
+    </label>
+    <label>
+      Data de emissão
+      <input type="date" name="emissao" [(ngModel)]="filtro.dataEmissao" />
+    </label>
+    <label>
+      Proporcional
+      <select name="metodo" [(ngModel)]="filtro.metodo">
+        <option value="MesComercial30">Mês comercial (30 dias)</option>
+        <option value="DiasCorridos">Dias corridos</option>
+      </select>
+    </label>
+    <div class="filtros__acoes">
+      <button type="submit" class="botao botao--primario" [disabled]="carregando()">{{ carregando() ? 'Gerando...' : 'Gerar espelho' }}</button>
+    </div>
+  </form>
+
+  @if (erro()) { <p class="status status--erro">{{ erro() }}</p> }
+
+  @if (espelho(); as e) {
+    @if (e.avisos.length > 0) {
+      <aside class="avisos" role="alert">
+        <strong>Atenção antes de enviar ({{ e.avisos.length }})</strong>
+        <ul>
+          @for (aviso of e.avisos; track aviso) { <li>{{ aviso }}</li> }
+        </ul>
+      </aside>
+    }
+
+    <div class="resumo">
+      <span>
+        <strong>{{ e.subcontratado }}</strong> · BM {{ e.numeroBm || '—' }} · {{ e.periodoInicio | dataBr }} a {{ e.periodoFim | dataBr }}
+      </span>
+      <span class="resumo__acoes">
+        <button type="button" class="botao" [disabled]="baixando() !== null" (click)="baixar('xlsx')">
+          <app-icon name="file-text" [size]="16" /> {{ baixando() === 'xlsx' ? 'Baixando...' : 'Excel' }}
+        </button>
+        <button type="button" class="botao botao--primario" [disabled]="baixando() !== null" (click)="baixar('pdf')">
+          <app-icon name="file-text" [size]="16" /> {{ baixando() === 'pdf' ? 'Baixando...' : 'PDF' }}
+        </button>
+      </span>
+    </div>
+
+    @if (e.grupos.length === 0 && e.avulsos.length === 0) {
+      <p class="status">Nenhum equipamento cobrado neste mês para o fornecedor informado.</p>
+    }
+
+    <div class="tabela-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Item</th><th>Descrição</th><th>Responsável</th><th>Patrimônio</th><th>Un.</th>
+            <th>Mobilização</th><th>Início</th><th>Fim</th><th class="num">Quant.</th><th class="num">Unit.</th><th class="num">Total</th>
+          </tr>
+        </thead>
+        @for (grupo of e.grupos; track grupo.titulo) {
+          <tbody>
+            <tr class="secao"><td colspan="11">{{ grupo.titulo }}</td></tr>
+            @for (l of grupo.linhas; track l.equipamentoId + '-' + l.inicio) {
+              <tr [class.linha--alerta]="l.semUsuario">
+                <td>{{ l.item }}</td>
+                <td>{{ l.descricao }}</td>
+                <td [title]="l.responsavelNome ?? ''">{{ l.responsavel }}</td>
+                <td>{{ l.patrimonio || '—' }}</td>
+                <td>{{ l.unidade }}</td>
+                <td>{{ mobilizacao(l.mobilizacao) }}</td>
+                <td>{{ l.inicio | dataBr }}</td>
+                <td>{{ l.fim | dataBr }}</td>
+                <td class="num">{{ l.quantidade | number: '1.4-4' : 'pt-BR' }}</td>
+                <td class="num">{{ l.valorUnitario | number: '1.2-2' : 'pt-BR' }}</td>
+                <td class="num forte">{{ l.total | number: '1.2-2' : 'pt-BR' }}</td>
+              </tr>
+            }
+            <tr class="subtotal"><td colspan="10">Subtotal</td><td class="num">{{ grupo.subtotal | number: '1.2-2' : 'pt-BR' }}</td></tr>
+          </tbody>
+        }
+        @if (e.avulsos.length > 0) {
+          <tbody>
+            <tr class="secao"><td colspan="11">FRETE E OUTROS LANÇAMENTOS</td></tr>
+            @for (a of e.avulsos; track a.id) {
+              <tr>
+                <td>{{ a.item }}</td><td colspan="4">{{ a.descricao }}</td><td>{{ mobilizacao(a.data) }}</td>
+                <td colspan="4"></td><td class="num forte">{{ a.valor | number: '1.2-2' : 'pt-BR' }}</td>
+              </tr>
+            }
+            <tr class="subtotal"><td colspan="10">Subtotal</td><td class="num">{{ e.totalAvulsos | number: '1.2-2' : 'pt-BR' }}</td></tr>
+          </tbody>
+        }
+        <tfoot>
+          <tr><td colspan="10">TOTAL BRUTO</td><td class="num">{{ e.totalBruto | number: '1.2-2' : 'pt-BR' }}</td></tr>
+        </tfoot>
+      </table>
+    </div>
+
+    @if (e.backups.length > 0) {
+      <h2>Máquinas Backup (não utilizadas)</h2>
+      <div class="tabela-scroll">
+        <table>
+          <thead><tr><th>Item</th><th>Descrição</th><th>Patrimônio</th><th>Início</th><th>Fim</th><th class="num">Valor</th></tr></thead>
+          <tbody>
+            @for (b of e.backups; track b.equipamentoId + '-' + b.inicio) {
+              <tr><td>{{ b.item }}</td><td>{{ b.descricao }}</td><td>{{ b.patrimonio || '—' }}</td><td>{{ b.inicio | dataBr }}</td><td>{{ b.fim | dataBr }}</td><td class="num">—</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <h2>Lançamentos avulsos do mês (frete etc.)</h2>
+    <div class="cadastro">
+      @for (l of lancamentos(); track l.id) {
+        <div class="cadastro__linha">
+          <span>{{ l.data | dataBr }} · {{ l.descricao }} · R$ {{ l.valor | number: '1.2-2' : 'pt-BR' }}</span>
+          <button type="button" class="botao botao--texto" (click)="excluirLancamento(l)">Excluir</button>
+        </div>
+      } @empty {
+        <p class="status">Nenhum lançamento avulso neste mês.</p>
+      }
+      <form class="cadastro__novo" (ngSubmit)="adicionarLancamento()">
+        <input type="date" name="ldata" [(ngModel)]="novoLancamento.data" aria-label="Data" />
+        <input type="text" name="ldesc" [(ngModel)]="novoLancamento.descricao" maxlength="200" aria-label="Descrição" />
+        <input type="number" name="lvalor" min="0" step="0.01" [(ngModel)]="novoLancamento.valor" placeholder="Valor" aria-label="Valor" />
+        <button type="submit" class="botao">Adicionar</button>
+      </form>
+    </div>
+  }
+
+  <h2>Grupos (seções) do espelho</h2>
+  <p class="ajuda">Cada equipamento locado escolhe o seu grupo no cadastro. A ordem define a sequência das seções; sem grupo, o equipamento aparece agrupado pelo tipo.</p>
+  <div class="cadastro">
+    @for (g of grupos(); track g.id) {
+      <div class="cadastro__linha">
+        <span><strong>{{ g.ordem }}.</strong> {{ g.titulo }} — "{{ g.descricaoLinha }}" · {{ g.quantidadeEquipamentos }} equipamento(s)</span>
+        <button type="button" class="botao botao--texto" (click)="excluirGrupo(g)" [disabled]="g.quantidadeEquipamentos > 0">Excluir</button>
+      </div>
+    } @empty {
+      <p class="status">Nenhum grupo cadastrado.</p>
+    }
+    <form class="cadastro__novo" (ngSubmit)="adicionarGrupo()">
+      <input type="number" name="gordem" min="0" [(ngModel)]="novoGrupo.ordem" aria-label="Ordem" class="curto" />
+      <input type="text" name="gtitulo" [(ngModel)]="novoGrupo.titulo" maxlength="100" placeholder="Título da seção (ex.: LOCAÇÃO DE MONITORES)" aria-label="Título" />
+      <input type="text" name="gdesc" [(ngModel)]="novoGrupo.descricaoLinha" maxlength="150" placeholder="Descrição da linha (ex.: Locação de Monitor)" aria-label="Descrição da linha" />
+      <button type="submit" class="botao">Adicionar grupo</button>
+    </form>
+  </div>
+  @if (erroCadastro()) { <p class="status status--erro">{{ erroCadastro() }}</p> }
+</section>

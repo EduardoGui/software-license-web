@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, HostListener, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { switchMap } from 'rxjs';
 
 import { Icon } from '../../shared/icons/icon';
 import { EquipamentoAlocacao } from '../equipamento-alocacoes/equipamento-alocacao';
@@ -38,7 +39,9 @@ export class EquipamentoModal implements OnInit {
 
   protected data = this.hoje();
   protected observacao = '';
+  // 0 = "Backup (reserva)": o equipamento fica guardado e deixa de ser cobrado na locação.
   protected usuarioId: number | null = null;
+  protected colocarEmBackup = false;
 
   protected readonly alocacaoAtual = computed(() => this.alocacoes().find((a) => a.dataFim === null) ?? null);
   protected readonly totalDias = computed(() => this.alocacoes().reduce((soma, a) => soma + this.dias(a), 0));
@@ -99,16 +102,24 @@ export class EquipamentoModal implements OnInit {
     if (!atual || !this.data) {
       return;
     }
-    this.executar(this.alocacaoService.encerrar(atual.id, { dataFim: this.data, observacao: this.observacao.trim() || null }), 'Não foi possível encerrar a alocação.');
+    const encerrar$ = this.alocacaoService.encerrar(atual.id, { dataFim: this.data, observacao: this.observacao.trim() || null });
+    const chamada$ = this.colocarEmBackup
+      ? encerrar$.pipe(
+          // O Backup começa no dia seguinte à devolução: o último dia com o usuário ainda é cobrado.
+          switchMap(() => this.alocacaoService.alocar({ equipamentoId: this.equipamento().id, usuarioId: null, reserva: true, dataInicio: this.diaSeguinte(this.data), observacao: null })),
+        )
+      : encerrar$;
+    this.executar(chamada$, 'Não foi possível encerrar a alocação.');
   }
 
   protected confirmarAlocacao(): void {
-    if (!this.usuarioId || !this.data) {
+    if (this.usuarioId === null || !this.data) {
       this.erro.set('Escolha o usuário e a data de início.');
       return;
     }
+    const reserva = this.usuarioId === 0;
     this.executar(
-      this.alocacaoService.alocar({ equipamentoId: this.equipamento().id, usuarioId: this.usuarioId, dataInicio: this.data, observacao: this.observacao.trim() || null }),
+      this.alocacaoService.alocar({ equipamentoId: this.equipamento().id, usuarioId: reserva ? null : this.usuarioId, reserva, dataInicio: this.data, observacao: this.observacao.trim() || null }),
       'Não foi possível registrar a alocação.',
     );
   }
@@ -151,6 +162,12 @@ export class EquipamentoModal implements OnInit {
     const inicio = new Date(alocacao.dataInicio + 'T00:00:00').getTime();
     const fim = alocacao.dataFim ? new Date(alocacao.dataFim + 'T00:00:00').getTime() : Date.now();
     return Math.max(0, Math.round((fim - inicio) / MS_POR_DIA));
+  }
+
+  private diaSeguinte(data: string): string {
+    const d = new Date(data + 'T00:00:00');
+    d.setDate(d.getDate() + 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
   private hoje(): string {

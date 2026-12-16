@@ -41,6 +41,7 @@ import { EquipamentoAlocacoesList } from './features/equipamento-alocacoes/equip
 import { EquipamentoAlocacaoForm } from './features/equipamento-alocacoes/equipamento-alocacao-form';
 import { EquipamentoAlocacaoEncerrar } from './features/equipamento-alocacoes/equipamento-alocacao-encerrar';
 import { EquipamentoAlocacaoEditarEncerramento } from './features/equipamento-alocacoes/equipamento-alocacao-editar-encerramento';
+import { LocacaoEspelhoPage } from './features/locacao-espelho/locacao-espelho-page';
 import { RelatorioMensalLocacaoPage } from './features/relatorio-mensal-locacao/relatorio-mensal-locacao-page';
 import { InventarioPage } from './features/inventario/inventario-page';
 import { SetoresList } from './features/setores/setores-list';
@@ -165,6 +166,7 @@ export const routes: Routes = [
         canActivate: [adminGuard],
       },
       { path: 'equipamentos/relatorio-mensal', component: RelatorioMensalLocacaoPage, canActivate: [adminGuard] },
+      { path: 'equipamentos/espelho-locacao', component: LocacaoEspelhoPage, canActivate: [adminGuard] },
       { path: 'equipamentos/inventario', component: InventarioPage, canActivate: [adminGuard] },
       { path: 'patrimonio/tipos', component: TiposPatrimonioList, canActivate: [administrativoGuard] },
       { path: 'patrimonio/tipos/novo', component: TipoPatrimonioForm, canActivate: [administrativoGuard] },

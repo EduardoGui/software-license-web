@@ -89,7 +89,7 @@
               <td>{{ equipamento.patrimonio || '-' }}</td>
               <td>{{ equipamento.origem }}</td>
               <td>{{ equipamento.valorMensal !== null ? (equipamento.valorMensal | number: '1.2-2') : '-' }}</td>
-              <td><span class="badge" [class]="'badge--' + equipamento.status.toLowerCase()">{{ equipamento.status }}</span></td>
+              <td><span class="badge" [class]="'badge--' + (equipamento.emBackup ? 'backup' : equipamento.status.toLowerCase())">{{ equipamento.emBackup ? 'Backup' : equipamento.status }}</span></td>
               <td>{{ equipamento.usuarioAtualNome || '-' }}</td>
               <td class="acoes">
                 <button type="button" class="acao acao--destaque" title="Histórico" aria-label="Histórico" (click)="abrirModal(equipamento, 'historico')">

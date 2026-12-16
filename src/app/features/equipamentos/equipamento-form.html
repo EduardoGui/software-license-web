@@ -74,6 +74,26 @@
           </label>
 
           <label>
+            Início da locação (envio do romaneio)
+            <input type="date" formControlName="dataInicioContrato" />
+          </label>
+
+          <label>
+            Nº do romaneio
+            <input type="text" maxlength="50" formControlName="numeroRomaneio" />
+          </label>
+
+          <label>
+            Grupo no espelho de medição
+            <select formControlName="grupoLocacaoId">
+              <option [ngValue]="null">Sem grupo (agrupa pelo tipo)</option>
+              @for (grupo of grupos(); track grupo.id) {
+                <option [ngValue]="grupo.id">{{ grupo.titulo }}</option>
+              }
+            </select>
+          </label>
+
+          <label>
             Data fim do contrato
             <input type="date" formControlName="dataFimContrato" />
           </label>

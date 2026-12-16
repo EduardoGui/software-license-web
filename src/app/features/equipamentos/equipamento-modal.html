@@ -11,7 +11,7 @@
               @if (equipamento().numeroNotaFiscal) { · NF de entrada {{ equipamento().numeroNotaFiscal }} }
             </p>
           </div>
-          <span class="badge" [class]="'badge--' + equipamento().status.toLowerCase()">{{ equipamento().status === 'EmUso' ? 'Em uso' : equipamento().status === 'Disponivel' ? 'Disponível' : equipamento().status === 'Manutencao' ? 'Manutenção' : 'Baixado' }}</span>
+          <span class="badge" [class]="'badge--' + (equipamento().emBackup ? 'backup' : equipamento().status.toLowerCase())">{{ equipamento().emBackup ? 'Backup' : equipamento().status === 'EmUso' ? 'Em uso' : equipamento().status === 'Disponivel' ? 'Disponível' : equipamento().status === 'Manutencao' ? 'Manutenção' : 'Baixado' }}</span>
           <button type="button" class="fechar" (click)="fechar.emit()" aria-label="Fechar"><app-icon name="x" [size]="18" /></button>
         </header>
 
@@ -44,11 +44,14 @@
             }
             @for (alocacao of alocacoes(); track alocacao.id) {
               <li class="evento">
-                <div class="evento__marca" [class.evento__marca--atual]="alocacao.dataFim === null">{{ iniciais(alocacao.usuarioNome) }}</div>
+                <div class="evento__marca" [class.evento__marca--atual]="alocacao.dataFim === null" [class.evento__marca--backup]="alocacao.reserva">
+                  @if (alocacao.reserva) { <app-icon name="monitor" [size]="16" /> } @else { {{ iniciais(alocacao.usuarioNome) }} }
+                </div>
                 <div class="evento__corpo">
                   <div class="evento__linha">
                     <strong>{{ alocacao.usuarioNome }}</strong>
                     @if (alocacao.dataFim === null) { <span class="etiqueta">Atual</span> }
+                    @if (alocacao.reserva) { <span class="etiqueta etiqueta--backup">Reserva · não cobrado</span> }
                   </div>
                   <p>
                     <app-icon name="calendar" [size]="13" />
@@ -99,6 +102,12 @@
             }
           </p>
           <label>Data de devolução <input type="date" name="data" [(ngModel)]="data" /></label>
+          @if (equipamento().origem === 'Locado') {
+            <label class="opcao">
+              <input type="checkbox" name="backup" [(ngModel)]="colocarEmBackup" />
+              <span>Manter como Backup (reserva) a partir do dia seguinte — deixa de ser cobrado na locação</span>
+            </label>
+          }
           <label>Observação (opcional) <input type="text" name="obs" [(ngModel)]="observacao" maxlength="500" placeholder="Ex.: devolvido por desligamento" /></label>
           @if (erro()) { <p class="aviso-erro">{{ erro() }}</p> }
           <div class="confirmacao__acoes">
@@ -112,11 +121,14 @@
         <div class="confirmacao">
           <div class="confirmacao__icone"><app-icon name="user-plus" [size]="22" /></div>
           <h2>Alocar equipamento</h2>
-          <p class="confirmacao__texto"><strong>{{ descricao() }}</strong>{{ equipamento().patrimonio ? ' (' + equipamento().patrimonio + ')' : '' }} está disponível.</p>
+          <p class="confirmacao__texto"><strong>{{ descricao() }}</strong>{{ equipamento().patrimonio ? ' (' + equipamento().patrimonio + ')' : '' }} {{ equipamento().emBackup ? 'está em Backup (não cobrado). Ao alocar a um usuário, passa a ser cobrado a partir da data de início.' : 'está disponível.' }}</p>
           <label>
             Usuário
             <select name="usuario" [(ngModel)]="usuarioId">
               <option [ngValue]="null">Selecione um usuário</option>
+              @if (equipamento().origem === 'Locado' && !equipamento().emBackup) {
+                <option [ngValue]="0">Backup (reserva — não cobrado)</option>
+              }
               @for (usuario of usuarios(); track usuario.id) {
                 <option [ngValue]="usuario.id">{{ usuario.nome }}</option>
               }

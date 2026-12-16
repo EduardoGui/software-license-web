@@ -2,8 +2,9 @@ export interface EquipamentoAlocacao {
   id: number;
   equipamentoId: number;
   equipamentoDescricao: string;
-  usuarioId: number;
+  usuarioId: number | null;
   usuarioNome: string;
+  reserva: boolean;
   dataInicio: string;
   dataFim: string | null;
   observacao: string | null;
@@ -14,7 +15,8 @@ export interface EquipamentoAlocacao {
 
 export interface EquipamentoAlocacaoPayload {
   equipamentoId: number;
-  usuarioId: number;
+  usuarioId: number | null;
+  reserva?: boolean;
   dataInicio: string;
   observacao: string | null;
 }

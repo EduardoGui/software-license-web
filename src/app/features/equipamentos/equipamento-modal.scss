@@ -349,3 +349,33 @@
   border-color: #b91c1c;
   color: #b91c1c;
 }
+
+.evento__marca--backup {
+  background: var(--color-bg-subtle);
+  color: var(--color-secondary);
+  border: 1px dashed var(--color-border);
+}
+
+.etiqueta--backup {
+  background: var(--color-bg-subtle);
+  color: var(--color-secondary);
+  border: 1px solid var(--color-border-light);
+}
+
+.badge--backup {
+  background: var(--color-bg-subtle);
+  color: var(--color-secondary);
+  border: 1px dashed var(--color-border);
+}
+
+.opcao {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+
+  input {
+    width: auto;
+    margin-top: 0.2rem;
+  }
+}
