@@ -34,6 +34,11 @@ export class EquipamentosList {
   protected filtro: EquipamentoFiltro = {};
   protected readonly modal = signal<{ equipamento: Equipamento; modo: ModoEquipamentoModal } | null>(null);
 
+  // Clicar na linha: disponível (inclui Backup) abre a alocação; os demais abrem o histórico.
+  protected aoClicarLinha(equipamento: Equipamento): void {
+    this.abrirModal(equipamento, equipamento.status === 'Disponivel' ? 'alocar' : 'historico');
+  }
+
   protected abrirModal(equipamento: Equipamento, modo: ModoEquipamentoModal): void {
     this.modal.set({ equipamento, modo });
   }

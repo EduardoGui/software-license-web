@@ -11,6 +11,7 @@ export interface EspelhoLocacaoLinha {
   item: number;
   equipamentoId: number;
   descricao: string;
+  equipamento: string;
   responsavel: string;
   responsavelNome: string | null;
   semUsuario: boolean;

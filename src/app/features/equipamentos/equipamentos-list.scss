@@ -5,6 +5,12 @@
   font-family: system-ui, sans-serif;
 }
 
+.topo__acoes {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
 .topo {
   display: flex;
   align-items: center;
@@ -207,4 +213,14 @@ th {
 
 .acoes .acao--perigo {
   color: #b91c1c;
+}
+
+.linha--clicavel {
+  cursor: pointer;
+}
+
+.linha--clicavel:hover,
+.linha--clicavel:focus-visible {
+  background: var(--color-bg-subtle);
+  outline: none;
 }

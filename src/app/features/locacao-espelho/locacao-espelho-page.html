@@ -1,7 +1,7 @@
 <section class="espelho">
   <header class="topo">
     <h1>Espelho de Medição — Locação</h1>
-    <p>Relatório mensal enviado ao fornecedor: cobra do envio do romaneio, não cobra períodos em Backup e usa mês comercial de 30 dias.</p>
+    <p>Espelho de medição mensal enviado ao fornecedor: cobra do envio do romaneio, não cobra períodos em Backup e usa mês comercial de 30 dias.</p>
   </header>
 
   <form class="filtros" (ngSubmit)="gerar()">
@@ -75,17 +75,18 @@
       <table>
         <thead>
           <tr>
-            <th>Item</th><th>Descrição</th><th>Responsável</th><th>Patrimônio</th><th>Un.</th>
-            <th>Mobilização</th><th>Início</th><th>Fim</th><th class="num">Quant.</th><th class="num">Unit.</th><th class="num">Total</th>
+            <th>Item</th><th>Descrição</th><th>Equipamento</th><th>Responsável</th><th>Patrimônio</th><th>Un.</th>
+            <th>Mobilização</th><th>Início</th><th>Fim</th><th class="num">Quant.</th><th class="num">Mensal</th><th class="num">Unit.</th><th class="num">Total</th>
           </tr>
         </thead>
         @for (grupo of e.grupos; track grupo.titulo) {
           <tbody>
-            <tr class="secao"><td colspan="11">{{ grupo.titulo }}</td></tr>
+            <tr class="secao"><td colspan="13">{{ grupo.titulo }}</td></tr>
             @for (l of grupo.linhas; track l.equipamentoId + '-' + l.inicio) {
               <tr [class.linha--alerta]="l.semUsuario">
                 <td>{{ l.item }}</td>
                 <td>{{ l.descricao }}</td>
+                <td>{{ l.equipamento }}</td>
                 <td [title]="l.responsavelNome ?? ''">{{ l.responsavel }}</td>
                 <td>{{ l.patrimonio || '—' }}</td>
                 <td>{{ l.unidade }}</td>
@@ -93,27 +94,28 @@
                 <td>{{ l.inicio | dataBr }}</td>
                 <td>{{ l.fim | dataBr }}</td>
                 <td class="num">{{ l.quantidade | number: '1.4-4' : 'pt-BR' }}</td>
+                <td class="num">{{ l.valorMensal | number: '1.2-2' : 'pt-BR' }}</td>
                 <td class="num">{{ l.valorUnitario | number: '1.2-2' : 'pt-BR' }}</td>
                 <td class="num forte">{{ l.total | number: '1.2-2' : 'pt-BR' }}</td>
               </tr>
             }
-            <tr class="subtotal"><td colspan="10">Subtotal</td><td class="num">{{ grupo.subtotal | number: '1.2-2' : 'pt-BR' }}</td></tr>
+            <tr class="subtotal"><td colspan="12">Subtotal</td><td class="num">{{ grupo.subtotal | number: '1.2-2' : 'pt-BR' }}</td></tr>
           </tbody>
         }
         @if (e.avulsos.length > 0) {
           <tbody>
-            <tr class="secao"><td colspan="11">FRETE E OUTROS LANÇAMENTOS</td></tr>
+            <tr class="secao"><td colspan="13">FRETE E OUTROS LANÇAMENTOS</td></tr>
             @for (a of e.avulsos; track a.id) {
               <tr>
-                <td>{{ a.item }}</td><td colspan="4">{{ a.descricao }}</td><td>{{ mobilizacao(a.data) }}</td>
-                <td colspan="4"></td><td class="num forte">{{ a.valor | number: '1.2-2' : 'pt-BR' }}</td>
+                <td>{{ a.item }}</td><td colspan="5">{{ a.descricao }}</td><td>{{ mobilizacao(a.data) }}</td>
+                <td colspan="5"></td><td class="num forte">{{ a.valor | number: '1.2-2' : 'pt-BR' }}</td>
               </tr>
             }
-            <tr class="subtotal"><td colspan="10">Subtotal</td><td class="num">{{ e.totalAvulsos | number: '1.2-2' : 'pt-BR' }}</td></tr>
+            <tr class="subtotal"><td colspan="12">Subtotal</td><td class="num">{{ e.totalAvulsos | number: '1.2-2' : 'pt-BR' }}</td></tr>
           </tbody>
         }
         <tfoot>
-          <tr><td colspan="10">TOTAL BRUTO</td><td class="num">{{ e.totalBruto | number: '1.2-2' : 'pt-BR' }}</td></tr>
+          <tr><td colspan="12">TOTAL BRUTO</td><td class="num">{{ e.totalBruto | number: '1.2-2' : 'pt-BR' }}</td></tr>
         </tfoot>
       </table>
     </div>
