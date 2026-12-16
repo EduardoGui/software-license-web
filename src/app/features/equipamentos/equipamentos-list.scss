@@ -176,3 +176,29 @@ th {
 .acoes a:hover {
   background: var(--color-primary-tint);
 }
+
+.acoes .acao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.acoes .acao:hover,
+.acoes a:hover {
+  background: var(--color-bg-subtle);
+}
+
+.acoes .acao--destaque {
+  background: var(--color-primary-tint);
+}
+
+.acoes .acao--perigo {
+  color: #b91c1c;
+}

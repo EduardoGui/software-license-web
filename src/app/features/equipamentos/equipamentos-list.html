@@ -92,6 +92,19 @@
               <td><span class="badge" [class]="'badge--' + equipamento.status.toLowerCase()">{{ equipamento.status }}</span></td>
               <td>{{ equipamento.usuarioAtualNome || '-' }}</td>
               <td class="acoes">
+                <button type="button" class="acao acao--destaque" title="Histórico" aria-label="Histórico" (click)="abrirModal(equipamento, 'historico')">
+                  <app-icon name="history" [size]="18" />
+                </button>
+                @if (equipamento.status === 'EmUso') {
+                  <button type="button" class="acao acao--perigo" title="Encerrar alocação" aria-label="Encerrar alocação" (click)="abrirModal(equipamento, 'encerrar')">
+                    <app-icon name="user-minus" [size]="18" />
+                  </button>
+                }
+                @if (equipamento.status === 'Disponivel') {
+                  <button type="button" class="acao" title="Alocar a um usuário" aria-label="Alocar a um usuário" (click)="abrirModal(equipamento, 'alocar')">
+                    <app-icon name="user-plus" [size]="18" />
+                  </button>
+                }
                 <a [routerLink]="['/equipamentos/lista', equipamento.id, 'editar']" title="Editar" aria-label="Editar">
                   <app-icon name="pencil" [size]="18" />
                 </a>
@@ -106,5 +119,9 @@
         </tbody>
       </table>
     </div>
+  }
+
+  @if (modal(); as m) {
+    <app-equipamento-modal [equipamento]="m.equipamento" [modoInicial]="m.modo" (fechar)="modal.set(null)" (alterado)="buscar()" />
   }
 </section>

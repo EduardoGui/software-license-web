@@ -1,0 +1,136 @@
+<div class="overlay" (click)="fechar.emit()">
+  <div class="modal" [class.modal--larga]="modo() === 'historico'" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+    @switch (modo()) {
+      @case ('historico') {
+        <header class="cabecalho">
+          <div class="cabecalho__icone"><app-icon name="monitor" [size]="22" /></div>
+          <div class="cabecalho__texto">
+            <h2>{{ descricao() }}</h2>
+            <p>
+              {{ equipamento().tipoEquipamentoNome }} · {{ equipamento().patrimonio ? 'Patrimônio ' + equipamento().patrimonio : 'Sem patrimônio' }} · {{ equipamento().origem }}
+              @if (equipamento().numeroNotaFiscal) { · NF de entrada {{ equipamento().numeroNotaFiscal }} }
+            </p>
+          </div>
+          <span class="badge" [class]="'badge--' + equipamento().status.toLowerCase()">{{ equipamento().status === 'EmUso' ? 'Em uso' : equipamento().status === 'Disponivel' ? 'Disponível' : equipamento().status === 'Manutencao' ? 'Manutenção' : 'Baixado' }}</span>
+          <button type="button" class="fechar" (click)="fechar.emit()" aria-label="Fechar"><app-icon name="x" [size]="18" /></button>
+        </header>
+
+        @if (carregando()) {
+          <p class="estado">Carregando histórico...</p>
+        } @else if (erroCarga()) {
+          <p class="estado estado--erro">Não foi possível carregar o histórico.</p>
+        } @else {
+          <div class="resumo">
+            <div><span>Alocações</span><strong>{{ alocacoes().length }}</strong></div>
+            <div><span>Tempo total em uso</span><strong>{{ formatarDias(totalDias()) }}</strong></div>
+            <div>
+              <span>Situação atual</span>
+              <strong class="resumo__texto">{{ alocacaoAtual()?.usuarioNome || (equipamento().status === 'Disponivel' ? 'Disponível' : equipamento().status === 'Baixado' ? 'Baixado' : 'Sem usuário') }}</strong>
+            </div>
+          </div>
+
+          <ol class="linha-tempo">
+            @if (equipamento().status === 'Baixado') {
+              <li class="evento">
+                <div class="evento__marca evento__marca--neutra"><app-icon name="ban" [size]="16" /></div>
+                <div class="evento__corpo">
+                  <strong>Baixa do equipamento</strong>
+                  <p>
+                    @if (equipamento().dataBaixa) { {{ equipamento().dataBaixa | date: 'dd/MM/yyyy' }} }
+                    @if (equipamento().numeroNotaSaida) { · NF de saída {{ equipamento().numeroNotaSaida }} }
+                  </p>
+                </div>
+              </li>
+            }
+            @for (alocacao of alocacoes(); track alocacao.id) {
+              <li class="evento">
+                <div class="evento__marca" [class.evento__marca--atual]="alocacao.dataFim === null">{{ iniciais(alocacao.usuarioNome) }}</div>
+                <div class="evento__corpo">
+                  <div class="evento__linha">
+                    <strong>{{ alocacao.usuarioNome }}</strong>
+                    @if (alocacao.dataFim === null) { <span class="etiqueta">Atual</span> }
+                  </div>
+                  <p>
+                    <app-icon name="calendar" [size]="13" />
+                    {{ alocacao.dataInicio | date: 'dd/MM/yyyy' }} até {{ alocacao.dataFim ? (alocacao.dataFim | date: 'dd/MM/yyyy') : 'hoje' }} · {{ duracao(alocacao) }}
+                  </p>
+                  @if (alocacao.observacao) { <p class="evento__obs">{{ alocacao.observacao }}</p> }
+                </div>
+              </li>
+            }
+            @if (alocacoes().length === 0) {
+              <li class="vazio">Este equipamento ainda não foi alocado a ninguém.</li>
+            }
+            <li class="evento evento--ultimo">
+              <div class="evento__marca evento__marca--neutra"><app-icon name="file-text" [size]="16" /></div>
+              <div class="evento__corpo">
+                <strong>Entrada do equipamento</strong>
+                <p>
+                  @if (equipamento().numeroNotaFiscal) { NF {{ equipamento().numeroNotaFiscal }} } @else { Sem nota fiscal vinculada }
+                  @if (equipamento().dataChegada) { · chegada em {{ equipamento().dataChegada | date: 'dd/MM/yyyy' }} }
+                </p>
+              </div>
+            </li>
+          </ol>
+        }
+
+        <footer class="rodape">
+          <button type="button" class="botao" (click)="fechar.emit()">Fechar</button>
+          @if (equipamento().status === 'EmUso') {
+            <button type="button" class="botao botao--perigo-contorno" (click)="irPara('encerrar')"><app-icon name="user-minus" [size]="16" /> Encerrar alocação</button>
+          }
+          @if (equipamento().status === 'Disponivel') {
+            <button type="button" class="botao botao--primario" (click)="irPara('alocar')"><app-icon name="user-plus" [size]="16" /> Alocar</button>
+          }
+        </footer>
+      }
+
+      @case ('encerrar') {
+        <div class="confirmacao">
+          <div class="confirmacao__icone confirmacao__icone--perigo"><app-icon name="user-minus" [size]="22" /></div>
+          <h2>Encerrar alocação</h2>
+          <p class="confirmacao__texto">
+            @if (alocacaoAtual(); as atual) {
+              <strong>{{ descricao() }}</strong>{{ equipamento().patrimonio ? ' (' + equipamento().patrimonio + ')' : '' }} deixa de estar com <strong>{{ atual.usuarioNome }}</strong> e volta a ficar disponível.
+            } @else if (carregando()) {
+              Carregando alocação atual...
+            } @else {
+              Não há alocação em uso para este equipamento.
+            }
+          </p>
+          <label>Data de devolução <input type="date" name="data" [(ngModel)]="data" /></label>
+          <label>Observação (opcional) <input type="text" name="obs" [(ngModel)]="observacao" maxlength="500" placeholder="Ex.: devolvido por desligamento" /></label>
+          @if (erro()) { <p class="aviso-erro">{{ erro() }}</p> }
+          <div class="confirmacao__acoes">
+            <button type="button" class="botao" (click)="voltar()" [disabled]="salvando()">Cancelar</button>
+            <button type="button" class="botao botao--perigo" (click)="confirmarEncerramento()" [disabled]="salvando() || !alocacaoAtual() || !data">{{ salvando() ? 'Encerrando...' : 'Encerrar' }}</button>
+          </div>
+        </div>
+      }
+
+      @case ('alocar') {
+        <div class="confirmacao">
+          <div class="confirmacao__icone"><app-icon name="user-plus" [size]="22" /></div>
+          <h2>Alocar equipamento</h2>
+          <p class="confirmacao__texto"><strong>{{ descricao() }}</strong>{{ equipamento().patrimonio ? ' (' + equipamento().patrimonio + ')' : '' }} está disponível.</p>
+          <label>
+            Usuário
+            <select name="usuario" [(ngModel)]="usuarioId">
+              <option [ngValue]="null">Selecione um usuário</option>
+              @for (usuario of usuarios(); track usuario.id) {
+                <option [ngValue]="usuario.id">{{ usuario.nome }}</option>
+              }
+            </select>
+          </label>
+          <label>Data de início <input type="date" name="data" [(ngModel)]="data" /></label>
+          <label>Observação (opcional) <input type="text" name="obs" [(ngModel)]="observacao" maxlength="500" /></label>
+          @if (erro()) { <p class="aviso-erro">{{ erro() }}</p> }
+          <div class="confirmacao__acoes">
+            <button type="button" class="botao" (click)="voltar()" [disabled]="salvando()">Cancelar</button>
+            <button type="button" class="botao botao--primario" (click)="confirmarAlocacao()" [disabled]="salvando()">{{ salvando() ? 'Alocando...' : 'Alocar' }}</button>
+          </div>
+        </div>
+      }
+    }
+  </div>
+</div>

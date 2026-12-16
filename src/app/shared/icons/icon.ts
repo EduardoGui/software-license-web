@@ -16,7 +16,12 @@ export type IconName =
   | 'trash'
   | 'mail'
   | 'calendar'
-  | 'copy';
+  | 'copy'
+  | 'history'
+  | 'user-minus'
+  | 'user-plus'
+  | 'file-text'
+  | 'monitor';
 
 @Component({
   selector: 'app-icon',
@@ -100,6 +105,33 @@ export type IconName =
           <path d="M16 2v4" />
           <path d="M8 2v4" />
           <path d="M3 10h18" />
+        }
+        @case ('history') {
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+          <path d="M12 7v5l3 2" />
+        }
+        @case ('user-minus') {
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M22 11h-6" />
+        }
+        @case ('user-plus') {
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M19 8v6" />
+          <path d="M22 11h-6" />
+        }
+        @case ('file-text') {
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <path d="M14 2v6h6" />
+          <path d="M8 13h8" />
+          <path d="M8 17h8" />
+        }
+        @case ('monitor') {
+          <rect x="2" y="3" width="20" height="14" rx="2" />
+          <path d="M8 21h8" />
+          <path d="M12 17v4" />
         }
         @case ('copy') {
           <rect x="9" y="9" width="13" height="13" rx="2" />

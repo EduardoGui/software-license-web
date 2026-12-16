@@ -10,11 +10,12 @@ import { TipoEquipamentoService } from '../tipos-equipamento/tipo-equipamento.se
 import { Usuario } from '../usuarios/usuario';
 import { UsuarioService } from '../usuarios/usuario.service';
 import { Equipamento, EquipamentoFiltro } from './equipamento';
+import { EquipamentoModal, ModoEquipamentoModal } from './equipamento-modal';
 import { EquipamentoService } from './equipamento.service';
 
 @Component({
   selector: 'app-equipamentos-list',
-  imports: [FormsModule, RouterLink, Icon, DecimalPipe, EntradaPorNota],
+  imports: [FormsModule, RouterLink, Icon, DecimalPipe, EntradaPorNota, EquipamentoModal],
   templateUrl: './equipamentos-list.html',
   styleUrl: './equipamentos-list.scss',
 })
@@ -31,6 +32,11 @@ export class EquipamentosList {
   protected readonly erro = signal(false);
 
   protected filtro: EquipamentoFiltro = {};
+  protected readonly modal = signal<{ equipamento: Equipamento; modo: ModoEquipamentoModal } | null>(null);
+
+  protected abrirModal(equipamento: Equipamento, modo: ModoEquipamentoModal): void {
+    this.modal.set({ equipamento, modo });
+  }
 
   protected filtroAplicado(): boolean {
     return Object.values(this.filtro).some((v) => v !== undefined && v !== null && v !== '');
