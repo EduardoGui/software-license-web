@@ -122,12 +122,13 @@
 
     @if (e.backups.length > 0) {
       <h2>Máquinas Backup (não utilizadas)</h2>
+      <p class="legenda"><span class="legenda__cor legenda__cor--aberto"></span> em Backup no fim do mês <span class="legenda__cor legenda__cor--encerrado"></span> devolvida ou alocada a um usuário</p>
       <div class="tabela-scroll">
         <table>
-          <thead><tr><th>Item</th><th>Descrição</th><th>Patrimônio</th><th>Início</th><th>Fim</th><th class="num">Valor</th></tr></thead>
+          <thead><tr><th>Item</th><th>Descrição</th><th>Patrimônio</th><th>Situação</th><th>Início</th><th>Fim</th><th class="num">Valor</th></tr></thead>
           <tbody>
             @for (b of e.backups; track b.equipamentoId + '-' + b.inicio) {
-              <tr><td>{{ b.item }}</td><td>{{ b.descricao }}</td><td>{{ b.patrimonio || '—' }}</td><td>{{ b.inicio | dataBr }}</td><td>{{ b.fim | dataBr }}</td><td class="num">—</td></tr>
+              <tr [class.linha--backup-aberto]="b.emAberto" [class.linha--backup-encerrado]="!b.emAberto"><td>{{ b.item }}</td><td>{{ b.descricao }}</td><td>{{ b.patrimonio || '—' }}</td><td><span class="selo" [class.selo--aberto]="b.emAberto">{{ b.emAberto ? 'Em Backup' : 'Saiu do Backup' }}</span></td><td>{{ b.inicio | dataBr }}</td><td>{{ b.fim | dataBr }}</td><td class="num">—</td></tr>
             }
           </tbody>
         </table>

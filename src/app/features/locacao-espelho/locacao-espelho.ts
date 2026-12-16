@@ -48,6 +48,7 @@ export interface EspelhoLocacaoBackup {
   patrimonio: string | null;
   inicio: string;
   fim: string;
+  emAberto: boolean;
 }
 
 export interface EspelhoLocacao {
