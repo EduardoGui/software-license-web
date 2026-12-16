@@ -52,10 +52,12 @@
     @if (authService.ehAdministrador()) {
       <label>
         Responsável
-        <select name="responsavelUsuarioId" [(ngModel)]="filtro.responsavelUsuarioId">
-          <option [ngValue]="undefined">Todos</option>
+        <select name="responsavel" [(ngModel)]="filtro.responsavel">
+          <option value="minhas">Minhas e sem responsável</option>
+          <option value="todos">Todos</option>
+          <option value="sem">Sem responsável</option>
           @for (responsavel of responsaveis(); track responsavel.usuarioId) {
-            <option [ngValue]="responsavel.usuarioId">{{ responsavel.nome }}</option>
+            <option [value]="'' + responsavel.usuarioId">{{ responsavel.nome }}</option>
           }
         </select>
       </label>

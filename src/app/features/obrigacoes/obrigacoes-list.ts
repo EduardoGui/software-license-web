@@ -33,7 +33,8 @@ interface FiltroObrigacoes {
   competenciaAteMes: string;
   tipoMovimento?: string;
   fornecedorId?: number;
-  responsavelUsuarioId?: number;
+  // 'minhas' (atribuídas a mim + sem responsável), 'todos', 'sem' (sem responsável) ou o id do usuário escolhido.
+  responsavel: string;
   etapas: string[];
   incluirCanceladas: boolean;
   todosOsPeriodos: boolean;
@@ -143,6 +144,7 @@ export class ObrigacoesList {
       this.filtro.fornecedorId = fornecedorId;
       this.filtro.todosOsPeriodos = true;
       this.filtro.etapas = [];
+      this.filtro.responsavel = 'todos';
     }
 
     this.buscar();
@@ -158,7 +160,7 @@ export class ObrigacoesList {
       competenciaAte: this.filtro.todosOsPeriodos ? undefined : `${this.filtro.competenciaAteMes}-01`,
       tipoMovimento: this.filtro.tipoMovimento,
       fornecedorId: this.filtro.fornecedorId,
-      responsavelUsuarioId: this.filtro.responsavelUsuarioId,
+      responsavelUsuarioId: this.responsavelDoFiltro(),
       // "Incluir canceladas" também precisa liberar a etapa "Cancelada" — senão o filtro de etapa as esconde.
       etapa: this.filtro.etapas.length > 0
         ? [...this.filtro.etapas, ...(this.filtro.incluirCanceladas ? ['Cancelada'] : [])].join(',')
@@ -168,7 +170,7 @@ export class ObrigacoesList {
 
     this.obrigacaoService.listar(filtroApi).subscribe({
       next: (obrigacoes) => {
-        this.obrigacoes.set(obrigacoes);
+        this.obrigacoes.set(this.aplicarFiltroResponsavel(obrigacoes));
         this.carregando.set(false);
       },
       error: () => {
@@ -176,6 +178,25 @@ export class ObrigacoesList {
         this.carregando.set(false);
       },
     });
+  }
+
+  // Id do responsável quando o filtro escolhe um usuário específico (as demais opções filtram aqui no cliente).
+  private responsavelDoFiltro(): number | undefined {
+    const id = Number(this.filtro.responsavel);
+    return Number.isInteger(id) && id > 0 ? id : undefined;
+  }
+
+  private aplicarFiltroResponsavel(lista: Obrigacao[]): Obrigacao[] {
+    switch (this.filtro.responsavel) {
+      case 'minhas': {
+        const meuId = this.authService.obterUsuarioId();
+        return lista.filter((o) => o.responsavelUsuarioId === null || o.responsavelUsuarioId === meuId);
+      }
+      case 'sem':
+        return lista.filter((o) => o.responsavelUsuarioId === null);
+      default:
+        return lista;
+    }
   }
 
   protected limparFiltro(): void {
@@ -191,6 +212,8 @@ export class ObrigacoesList {
       etapas: this.etapasDisponiveis.filter((e) => !this.etapasForaDoPadrao.includes(e)),
       incluirCanceladas: false,
       todosOsPeriodos: true,
+      // Administrador vê por padrão só o que é dele (ou ainda sem dono); as dos outros responsáveis ele escolhe no filtro.
+      responsavel: this.authService.ehAdministrador() ? 'minhas' : 'todos',
     };
   }
 
