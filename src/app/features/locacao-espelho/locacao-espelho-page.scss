@@ -95,14 +95,17 @@ h1 {
 }
 
 .tabela-scroll {
-  overflow-x: auto;
+  overflow: auto;
+  // Altura própria: as barras de rolagem (vertical e horizontal) ficam sempre à vista,
+  // sem precisar descer a página até o fim da tabela.
+  max-height: calc(100vh - 20rem);
   border: 1px solid var(--color-border-light);
   border-radius: 8px;
 }
 
 table {
   width: 100%;
-  min-width: 980px;
+  min-width: 1250px;
   border-collapse: collapse;
   background: #fff;
 }
@@ -122,11 +125,17 @@ th {
   color: var(--color-text);
   font-size: 0.85rem;
   text-transform: uppercase;
+  position: sticky;
+  top: 0;
+  z-index: 2;
 }
 
 tfoot td {
   background: var(--color-bg-subtle);
   border-bottom: none;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
   border-top: 2px solid var(--color-border-light);
 }
 

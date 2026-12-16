@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { Icon } from '../../shared/icons/icon';
@@ -21,6 +21,7 @@ const CHAVE_FORNECEDOR = 'espelho-locacao.fornecedor';
 })
 export class LocacaoEspelhoPage {
   private readonly service = inject(LocacaoEspelhoService);
+  private readonly tabelaPrincipal = viewChild<ElementRef<HTMLElement>>('tabelaPrincipal');
 
   protected readonly nomesMeses = NOMES_MESES;
   protected readonly anos = [new Date().getFullYear() - 1, new Date().getFullYear(), new Date().getFullYear() + 1];
@@ -39,10 +40,28 @@ export class LocacaoEspelhoPage {
   protected novoGrupo = { titulo: '', descricaoLinha: '', ordem: 1 };
 
   constructor() {
+    // Dá à tabela a altura que sobra na tela: as barras de rolagem ficam sempre à vista.
+    effect(() => {
+      this.espelho();
+      setTimeout(() => this.ajustarAlturaTabela());
+    });
+
     this.carregarGrupos();
     if (this.filtro.fornecedorNome) {
       this.gerar();
     }
+  }
+
+  @HostListener('window:resize')
+  protected ajustarAlturaTabela(): void {
+    const el = this.tabelaPrincipal()?.nativeElement;
+    if (!el) {
+      return;
+    }
+
+    const rolagem = el.closest('.conteudo');
+    const topo = el.getBoundingClientRect().top + (rolagem?.scrollTop ?? 0);
+    el.style.maxHeight = `${Math.max(240, window.innerHeight - topo - 24)}px`;
   }
 
   private filtroPadrao(): EspelhoLocacaoFiltro {
